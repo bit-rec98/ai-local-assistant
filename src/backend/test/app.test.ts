@@ -6,6 +6,7 @@ import { createApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
 import { streamWithFallback } from '../src/llm.ts';
 import type { FetchLike, ProviderError } from '../src/types.ts';
+import { createOriginMatcher, normalizeOrigin } from '../src/origins.ts';
 
 // ---------- helpers ----------
 
@@ -215,4 +216,58 @@ test('does not retry on non-transient errors like a bad API key', async () => {
     (err: ProviderError) => err.status === 400,
   );
   assert.equal(calls, 1);
+});
+
+// ---------- CORS origins ----------
+
+test('normalizes common ALLOWED_ORIGINS mistakes', () => {
+  assert.equal(normalizeOrigin('https://ai-webassistant.netlify.app/'), 'https://ai-webassistant.netlify.app');
+  assert.equal(normalizeOrigin('"https://AI-WebAssistant.netlify.app"'), 'https://ai-webassistant.netlify.app');
+  assert.equal(normalizeOrigin(" 'https://x.app/chat' "), 'https://x.app');
+  assert.equal(normalizeOrigin('http://localhost:4200/'), 'http://localhost:4200');
+  assert.equal(normalizeOrigin('ai-webassistant.netlify.app'), null); // missing scheme
+  assert.equal(normalizeOrigin('ftp://x.app'), null);
+});
+
+test('origin matcher supports exact entries and * wildcards', () => {
+  const m = createOriginMatcher([
+    'https://ai-webassistant.netlify.app/',
+    'https://*--ai-webassistant.netlify.app',
+    'not a url',
+  ]);
+  assert.deepEqual(m.invalid, ['not a url']);
+  assert.ok(m.isAllowed('https://ai-webassistant.netlify.app'));
+  assert.ok(m.isAllowed('https://deploy-preview-3--ai-webassistant.netlify.app'));
+  assert.ok(!m.isAllowed('https://evil.netlify.app'));
+  assert.ok(!m.isAllowed('https://a.b--ai-webassistant.netlify.app')); // * does not span dots
+  assert.ok(!m.isAllowed('https://ai-webassistant.netlify.app.evil.com'));
+});
+
+test('preflight succeeds for an allowed origin even with a trailing slash in config', async () => {
+  const { server: s, url } = await listen(
+    createApp(loadConfig({ LLM_API_KEY: 'k', ALLOWED_ORIGINS: 'https://ai-webassistant.netlify.app/' }), {
+      fetchImpl: fakeFetch,
+    }),
+  );
+  const preflight = (origin: string) =>
+    fetch(`${url}/api/chat`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: origin,
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'content-type',
+      },
+    });
+  const ok = await preflight('https://ai-webassistant.netlify.app');
+  const origWarn = console.warn;
+  console.warn = () => {};
+  const bad = await preflight('https://evil.test');
+  console.warn = origWarn;
+  s.close();
+
+  assert.equal(ok.status, 204);
+  assert.equal(ok.headers.get('access-control-allow-origin'), 'https://ai-webassistant.netlify.app');
+  assert.match(ok.headers.get('access-control-allow-headers') ?? '', /content-type/i);
+  assert.equal(bad.status, 403);
+  assert.equal(bad.headers.get('access-control-allow-origin'), null);
 });

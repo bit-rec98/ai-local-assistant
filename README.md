@@ -112,7 +112,7 @@ Backend environment variables (see `src/backend/.env.example`):
 | `LLM_MODEL` | `gemini-3.5-flash` (gemini), `openai/gpt-oss-120b` (groq) | Main chat model |
 | `LLM_FALLBACK_MODELS` | `gemini-3.5-flash-lite` (gemini), `openai/gpt-oss-20b` (groq) | Comma-separated models tried when the main one is busy or out of quota; empty disables |
 | `LLM_BASE_URL` | provider preset | Use another OpenAI-compatible API |
-| `ALLOWED_ORIGINS` | `http://localhost:4200` | CORS allow-list, comma-separated |
+| `ALLOWED_ORIGINS` | `http://localhost:4200` | CORS allow-list, comma-separated (e.g. `https://my-app.netlify.app,http://localhost:4200`). Entries are normalized (quotes, trailing slashes and paths are ignored), `*` matches one hostname label (e.g. `https://*--my-app.netlify.app` for Netlify deploy previews), and blocked origins are logged as `[cors] Blocked origin ...` |
 | `RATE_LIMIT_PER_MINUTE` | `20` | Per-IP limit on `/api/chat` |
 | `SYSTEM_PROMPT` | generic assistant | System prompt sent with every request |
 | `PORT` | `3000` | Set automatically on Render |
@@ -143,6 +143,8 @@ Free Render services sleep after about 15 minutes idle, so the first request aft
 - On Gemini's free tier, Google may use prompts and responses to improve its products; avoid sending sensitive data.
 - Free-tier quotas and model names change over time; run `npm run models` and adjust `LLM_MODEL` if needed.
 - Conversations live only in the browser tab; nothing is stored server-side.
+- A CORS error in the browser almost always means `ALLOWED_ORIGINS` does not list the frontend's origin; check the
+  backend logs for `[cors] Blocked origin` and `[startup] Allowed origins`.
 - Login and registration pages are scaffolded but not implemented yet, and are hidden from the navigation.
 
 ## Roadmap
