@@ -6,7 +6,7 @@ import { createApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
 import { streamWithFallback } from '../src/llm.ts';
 import type { FetchLike, ProviderError } from '../src/types.ts';
-import { createOriginMatcher, normalizeOrigin } from '../src/origins.ts';
+import { createOriginMatcher, forLog, normalizeOrigin } from '../src/origins.ts';
 
 // ---------- helpers ----------
 
@@ -270,4 +270,38 @@ test('preflight succeeds for an allowed origin even with a trailing slash in con
   assert.match(ok.headers.get('access-control-allow-headers') ?? '', /content-type/i);
   assert.equal(bad.status, 403);
   assert.equal(bad.headers.get('access-control-allow-origin'), null);
+});
+
+test('flags wildcards that cover a whole shared hosting domain', () => {
+  const m = createOriginMatcher([
+    'https://*.netlify.app',
+    'https://*.vercel.app',
+    'https://*.com',
+    'https://*--ai-webassistant.netlify.app',
+    'https://*.myapp.com',
+  ]);
+  assert.deepEqual(m.overlyBroad, ['https://*.netlify.app', 'https://*.vercel.app', 'https://*.com']);
+});
+
+test('forLog quotes and bounds attacker-controlled values', () => {
+  assert.equal(forLog('https://a.test'), '"https://a.test"');
+  const long = forLog('x'.repeat(5000));
+  assert.ok(long.length < 130);
+  assert.equal(forLog('a"b'), '"a\\"b"');
+});
+
+test('blocked-origin warnings are bounded', async () => {
+  const warnings: string[] = [];
+  const origWarn = console.warn;
+  console.warn = (msg: string) => warnings.push(msg);
+  const { server: s, url } = await listen(createApp(loadConfig({ LLM_API_KEY: 'k' }), { fetchImpl: fakeFetch }));
+  try {
+    for (let i = 0; i < 130; i++) {
+      await fetch(`${url}/api/health`, { headers: { Origin: `https://spam-${i}.test` } });
+    }
+  } finally {
+    s.close();
+    console.warn = origWarn;
+  }
+  assert.equal(warnings.filter((w) => w.startsWith('[cors]')).length, 100);
 });
