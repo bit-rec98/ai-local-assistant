@@ -15,6 +15,12 @@ createApp(config).listen(config.port, () => {
   }
   const origins = createOriginMatcher(config.allowedOrigins);
   console.log(`[startup] Allowed origins: ${origins.entries.join(', ') || '(none)'}`);
+  for (const broad of origins.overlyBroad) {
+    console.warn(
+      `[startup] WARNING: ALLOWED_ORIGINS entry ${broad} allows every site on that shared domain. ` +
+        'Use your own site name, e.g. https://*--my-site.netlify.app for Netlify previews.',
+    );
+  }
   for (const bad of origins.invalid) {
     console.warn(`[startup] Ignoring invalid ALLOWED_ORIGINS entry: ${JSON.stringify(bad)}`);
   }
