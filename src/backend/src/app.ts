@@ -4,7 +4,7 @@ import { rateLimit } from 'express-rate-limit';
 import { validateMessages } from './validation.ts';
 import { streamWithFallback } from './llm.ts';
 import type { AppConfig, FetchLike, ProviderError } from './types.ts';
-import { createOriginMatcher } from './origins.ts';
+import { createOriginMatcher, forLog } from './origins.ts';
 
 interface AppOptions {
   fetchImpl?: FetchLike;
@@ -36,13 +36,16 @@ export function createApp(config: AppConfig, { fetchImpl = fetch, retryDelayMs }
     res.on('finish', () => {
       if (req.path === '/api/health' && res.statusCode < 400) return;
       const ms = Math.round(performance.now() - start);
-      const origin = req.headers.origin ? ` origin=${req.headers.origin}` : '';
-      console.log(`[http] ${req.method} ${req.originalUrl} ${res.statusCode} ${ms}ms${origin}`);
+      const origin = req.headers.origin ? ` origin=${forLog(req.headers.origin)}` : '';
+      console.log(`[http] ${req.method} ${forLog(req.path, 200)} ${res.statusCode} ${ms}ms${origin}`);
     });
     next();
   });
 
   const origins = createOriginMatcher(config.allowedOrigins);
+  // Remember which blocked origins were already logged, bounded so that requests with endless
+  // made-up Origin headers cannot grow memory.
+  const MAX_WARNED_ORIGINS = 100;
   const warnedOrigins = new Set<string>();
 
   // Reject browser requests from unknown origins explicitly. Without this, the cors package
@@ -52,17 +55,25 @@ export function createApp(config: AppConfig, { fetchImpl = fetch, retryDelayMs }
     // Non-browser clients (curl, Render health checks) send no Origin header.
     if (!origin || origins.isAllowed(origin)) return next();
 
-    if (!warnedOrigins.has(origin)) {
+    if (!warnedOrigins.has(origin) && warnedOrigins.size < MAX_WARNED_ORIGINS) {
       warnedOrigins.add(origin);
       console.warn(
-        `[cors] Blocked origin "${origin}". Allowed: ${origins.entries.join(', ') || '(none)'}. ` +
+        `[cors] Blocked origin ${forLog(origin)}. Allowed: ${origins.entries.join(', ') || '(none)'}. ` +
           'Add it to ALLOWED_ORIGINS if it is your frontend.',
       );
     }
     res.status(403).json({ error: 'Origin not allowed' });
   });
 
-  app.use(cors({ origin: true, methods: ['GET', 'POST'], maxAge: 600 }));
+  // The gate above already rejected unknown origins; checking again here keeps CORS closed even
+  // if the middleware order changes later.
+  app.use(
+    cors({
+      origin: (origin, cb) => cb(null, !origin || origins.isAllowed(origin)),
+      methods: ['GET', 'POST'],
+      maxAge: 600,
+    }),
+  );
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => {
