@@ -17,3 +17,11 @@ services:
         sync: false # set in the Render dashboard
       - key: ALLOWED_ORIGINS
         sync: false # e.g. https://your-app.vercel.app
+      - key: SUPABASE_URL
+        sync: false # https://<project>.supabase.co
+      - key: SUPABASE_SECRET_KEY
+        sync: false # sb_secret_... (Project Settings -> API Keys)
+      - key: DAILY_USER_LIMIT
+        value: "50"
+      - key: DAILY_GLOBAL_LIMIT
+        value: "500"

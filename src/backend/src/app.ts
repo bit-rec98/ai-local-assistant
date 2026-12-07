@@ -1,14 +1,27 @@
-import express, { type Express } from 'express';
+import express, { type Express, type RequestHandler } from 'express';
 import cors from 'cors';
 import { rateLimit } from 'express-rate-limit';
 import { validateMessages } from './validation.ts';
 import { streamWithFallback } from './llm.ts';
-import type { AppConfig, FetchLike, ProviderError } from './types.ts';
+import type { AppConfig, AuthUser, FetchLike, ProviderError, QuotaStore } from './types.ts';
+import { AuthError, bearerToken, createSupabaseVerifier, type TokenVerifier } from './auth.ts';
+import { createMemoryQuotaStore, createSupabaseQuotaStore } from './quota.ts';
 import { createOriginMatcher, forLog } from './origins.ts';
 
 interface AppOptions {
+  /** fetch used for LLM provider calls. */
   fetchImpl?: FetchLike;
   retryDelayMs?: number;
+  /** Overrides for tests; by default built from config.auth. */
+  verifyToken?: TokenVerifier;
+  quotaStore?: QuotaStore;
+}
+
+const DEV_USER: AuthUser = { id: '00000000-0000-0000-0000-000000000000', email: 'dev@localhost' };
+
+/** True when auth is enforced and has everything it needs. */
+export function authReady(config: AppConfig): boolean {
+  return config.auth.disabled || Boolean(config.auth.supabaseUrl && config.auth.supabaseSecretKey);
 }
 
 function errorResponse(status: number | undefined): { status: number; message: string } {
@@ -22,8 +35,50 @@ function errorResponse(status: number | undefined): { status: number; message: s
   }
 }
 
-export function createApp(config: AppConfig, { fetchImpl = fetch, retryDelayMs }: AppOptions = {}): Express {
+export function createApp(config: AppConfig, options: AppOptions = {}): Express {
+  const { fetchImpl = fetch, retryDelayMs } = options;
   const app = express();
+
+  const verifyToken =
+    options.verifyToken ?? (config.auth.supabaseUrl ? createSupabaseVerifier(config.auth) : undefined);
+  const quotaStore =
+    options.quotaStore ??
+    (config.auth.disabled
+      ? createMemoryQuotaStore(config.auth)
+      : config.auth.supabaseUrl && config.auth.supabaseSecretKey
+        ? createSupabaseQuotaStore(config.auth)
+        : undefined);
+
+  /**
+   * Requires a valid Supabase session. Fails closed: if auth is not configured, the chat is refused
+   * rather than left open. AUTH_DISABLED=true is an explicit opt-out for local development.
+   */
+  const requireUser: RequestHandler = async (req, res, next) => {
+    if (config.auth.disabled) {
+      res.locals.user = DEV_USER;
+      return next();
+    }
+    if (!verifyToken || !quotaStore) {
+      res.status(503).json({ error: 'Sign-in is not configured on the server.' });
+      return;
+    }
+    const token = bearerToken(req.headers.authorization);
+    if (!token) {
+      res.status(401).json({ error: 'Please sign in to chat.' });
+      return;
+    }
+    try {
+      res.locals.user = await verifyToken(token);
+      next();
+    } catch (err) {
+      if (err instanceof AuthError) {
+        res.status(401).json({ error: 'Your session has expired. Please sign in again.' });
+      } else {
+        console.error('[auth]', (err as Error).message);
+        res.status(503).json({ error: 'Could not verify your session. Please try again.' });
+      }
+    }
+  };
 
   // Render, Railway etc. sit behind one proxy hop; needed for correct client IPs in rate limiting.
   app.set('trust proxy', 1);
@@ -71,13 +126,19 @@ export function createApp(config: AppConfig, { fetchImpl = fetch, retryDelayMs }
     cors({
       origin: (origin, cb) => cb(null, !origin || origins.isAllowed(origin)),
       methods: ['GET', 'POST'],
+      exposedHeaders: ['X-Quota-Remaining'],
       maxAge: 600,
     }),
   );
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', provider: config.provider, model: config.model });
+    res.json({
+      status: 'ok',
+      provider: config.provider,
+      model: config.model,
+      auth: config.auth.disabled ? 'disabled' : authReady(config) ? 'supabase' : 'not-configured',
+    });
   });
 
   const chatLimiter = rateLimit({
@@ -88,7 +149,7 @@ export function createApp(config: AppConfig, { fetchImpl = fetch, retryDelayMs }
     message: { error: 'Too many requests, please slow down.' },
   });
 
-  app.post('/api/chat', chatLimiter, async (req, res) => {
+  app.post('/api/chat', chatLimiter, requireUser, async (req, res) => {
     const result = validateMessages(req.body?.messages);
     if (!result.ok) {
       res.status(400).json({ error: result.error });
@@ -98,6 +159,28 @@ export function createApp(config: AppConfig, { fetchImpl = fetch, retryDelayMs }
       res.status(503).json({ error: 'The AI provider is not configured on the server.' });
       return;
     }
+
+    // Count the request against today's quotas only once it is valid.
+    const user = res.locals.user as AuthUser;
+    let quota;
+    try {
+      quota = await quotaStore!.consume(user.id);
+    } catch (err) {
+      console.error('[quota]', (err as Error).message);
+      res.status(503).json({ error: 'Could not check your usage limit. Please try again.' });
+      return;
+    }
+    if (!quota.allowed) {
+      console.warn(`[quota] ${quota.reason} daily limit reached (user ${user.id})`);
+      res.status(429).json({
+        error:
+          quota.reason === 'user'
+            ? `You have reached today's limit of ${config.auth.dailyUserLimit} messages. It resets at 00:00 UTC.`
+            : 'The assistant has reached its daily limit. Please come back tomorrow.',
+      });
+      return;
+    }
+    res.setHeader('X-Quota-Remaining', String(quota.remaining));
 
     const controller = new AbortController();
     res.on('close', () => controller.abort());
