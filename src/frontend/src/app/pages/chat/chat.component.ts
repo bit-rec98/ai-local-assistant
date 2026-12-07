@@ -1,12 +1,89 @@
-import { Component } from '@angular/core';
+import { Component, ElementRef, OnDestroy, ViewChild, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ChatMessage, ChatService } from '../../core/services/chat/chat.service';
 
 @Component({
   selector: 'app-chat',
   standalone: true,
-  imports: [],
+  imports: [FormsModule],
   templateUrl: './chat.component.html',
-  styleUrl: './chat.component.scss'
+  styleUrl: './chat.component.scss',
 })
-export class ChatComponent {
+export class ChatComponent implements OnDestroy {
+  @ViewChild('scroller') private scroller?: ElementRef<HTMLElement>;
 
+  readonly messages = signal<ChatMessage[]>([]);
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
+  draft = '';
+
+  private abort?: AbortController;
+
+  constructor(private readonly chat: ChatService) {}
+
+  async send(): Promise<void> {
+    const text = this.draft.trim();
+    if (!text || this.loading()) return;
+
+    this.error.set(null);
+    this.draft = '';
+    const history: ChatMessage[] = [...this.messages(), { role: 'user', content: text }];
+    this.messages.set([...history, { role: 'assistant', content: '' }]);
+    this.loading.set(true);
+    this.scrollToBottom();
+
+    this.abort = new AbortController();
+    try {
+      await this.chat.stream(
+        history,
+        (delta) => {
+          this.messages.update((msgs) => {
+            const last = msgs[msgs.length - 1];
+            return [...msgs.slice(0, -1), { ...last, content: last.content + delta }];
+          });
+          this.scrollToBottom();
+        },
+        this.abort.signal,
+      );
+    } catch (err) {
+      if (!this.abort.signal.aborted) {
+        this.error.set(err instanceof Error ? err.message : 'Something went wrong.');
+      }
+    } finally {
+      // Drop an empty assistant bubble left by a failed or cancelled request.
+      this.messages.update((msgs) => {
+        const last = msgs[msgs.length - 1];
+        return last?.role === 'assistant' && !last.content ? msgs.slice(0, -1) : msgs;
+      });
+      this.loading.set(false);
+    }
+  }
+
+  stop(): void {
+    this.abort?.abort();
+  }
+
+  clear(): void {
+    this.stop();
+    this.messages.set([]);
+    this.error.set(null);
+  }
+
+  onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      this.send();
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.stop();
+  }
+
+  private scrollToBottom(): void {
+    queueMicrotask(() => {
+      const el = this.scroller?.nativeElement;
+      if (el) el.scrollTop = el.scrollHeight;
+    });
+  }
 }

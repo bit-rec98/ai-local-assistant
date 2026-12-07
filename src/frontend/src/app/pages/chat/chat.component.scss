@@ -1,0 +1,109 @@
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 800px;
+  height: calc(100vh - 10rem);
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.empty {
+  margin: auto;
+  color: #888;
+}
+
+.message {
+  max-width: 85%;
+  align-self: flex-start;
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #e3e3e3;
+
+  &.user {
+    align-self: flex-end;
+    background: #e8f0fe;
+    border-color: #c6d8fb;
+  }
+}
+
+.role {
+  display: block;
+  font-size: 0.75rem;
+  color: #666;
+  margin-bottom: 0.25rem;
+}
+
+.content {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+.cursor {
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.error {
+  color: #b00020;
+  background: #fdecea;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+}
+
+.composer {
+  display: flex;
+  gap: 0.5rem;
+
+  textarea {
+    flex: 1;
+    resize: none;
+    padding: 0.6rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+button {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 6px;
+  background: #1a73e8;
+  color: #fff;
+  cursor: pointer;
+
+  &.secondary {
+    background: #e0e0e0;
+    color: #333;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}

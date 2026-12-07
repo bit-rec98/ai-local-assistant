@@ -16,13 +16,5 @@ export const routes: RouteModel[] = [
   {
     name: 'chat',
     path: '/chat'
-  },
-  {
-    name: 'login',
-    path: '/login'
-  },
-  {
-    name: 'register',
-    path: '/register'
   }
 ]

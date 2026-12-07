@@ -1,0 +1,113 @@
+import express, { type Express } from 'express';
+import cors from 'cors';
+import { rateLimit } from 'express-rate-limit';
+import { validateMessages } from './validation.ts';
+import { streamWithFallback } from './llm.ts';
+import type { AppConfig, FetchLike, ProviderError } from './types.ts';
+
+interface AppOptions {
+  fetchImpl?: FetchLike;
+  retryDelayMs?: number;
+}
+
+function errorResponse(status: number | undefined): { status: number; message: string } {
+  switch (status) {
+    case 429:
+      return { status: 429, message: 'The AI provider is rate limiting requests. Try again in a moment.' };
+    case 503:
+      return { status: 503, message: 'The AI model is busy right now. Please try again in a few seconds.' };
+    default:
+      return { status: 502, message: 'The AI provider returned an error. Please try again.' };
+  }
+}
+
+export function createApp(config: AppConfig, { fetchImpl = fetch, retryDelayMs }: AppOptions = {}): Express {
+  const app = express();
+
+  // Render, Railway etc. sit behind one proxy hop; needed for correct client IPs in rate limiting.
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
+  app.use(
+    cors({
+      origin(origin, cb) {
+        // Allow non-browser clients (curl, health checks) that send no Origin.
+        cb(null, !origin || config.allowedOrigins.includes(origin));
+      },
+      methods: ['GET', 'POST'],
+    }),
+  );
+  app.use(express.json({ limit: '100kb' }));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok', provider: config.provider, model: config.model });
+  });
+
+  const chatLimiter = rateLimit({
+    windowMs: 60_000,
+    limit: config.rateLimitPerMinute,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: 'Too many requests, please slow down.' },
+  });
+
+  app.post('/api/chat', chatLimiter, async (req, res) => {
+    const result = validateMessages(req.body?.messages);
+    if (!result.ok) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+    if (!config.apiKey) {
+      res.status(503).json({ error: 'The AI provider is not configured on the server.' });
+      return;
+    }
+
+    const controller = new AbortController();
+    res.on('close', () => controller.abort());
+
+    let started = false;
+    const startStream = () => {
+      if (started) return;
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      });
+      started = true;
+    };
+
+    try {
+      for await (const delta of streamWithFallback({
+        config,
+        messages: result.messages,
+        signal: controller.signal,
+        fetchImpl,
+        retryDelayMs,
+      })) {
+        startStream();
+        res.write(`data: ${JSON.stringify({ delta })}\n\n`);
+      }
+      startStream();
+      res.write('data: [DONE]\n\n');
+      res.end();
+    } catch (err) {
+      if (controller.signal.aborted) return; // client went away
+      const { message: detailMsg, detail, status } = err as ProviderError;
+      console.error('[chat]', detailMsg, detail ?? '');
+      const { status: httpStatus, message } = errorResponse(status);
+      if (!started) {
+        res.status(httpStatus).json({ error: message });
+      } else {
+        res.write(`event: error\ndata: ${JSON.stringify({ error: message })}\n\n`);
+        res.end();
+      }
+    }
+  });
+
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'Not found' });
+  });
+
+  return app;
+}
