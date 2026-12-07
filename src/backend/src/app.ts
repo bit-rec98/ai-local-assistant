@@ -29,6 +29,19 @@ export function createApp(config: AppConfig, { fetchImpl = fetch, retryDelayMs }
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
+  // One line per request so the hosting logs show what actually reached the server.
+  // Successful health checks are skipped: the platform polls them constantly.
+  app.use((req, res, next) => {
+    const start = performance.now();
+    res.on('finish', () => {
+      if (req.path === '/api/health' && res.statusCode < 400) return;
+      const ms = Math.round(performance.now() - start);
+      const origin = req.headers.origin ? ` origin=${req.headers.origin}` : '';
+      console.log(`[http] ${req.method} ${req.originalUrl} ${res.statusCode} ${ms}ms${origin}`);
+    });
+    next();
+  });
+
   const origins = createOriginMatcher(config.allowedOrigins);
   const warnedOrigins = new Set<string>();
 
