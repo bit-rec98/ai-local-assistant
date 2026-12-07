@@ -39,3 +39,6 @@ Thumbs.db
 
 # Environment files
 .env
+
+# Generated at build time by scripts/set-env.ts
+/src/environments/environment.prod.ts

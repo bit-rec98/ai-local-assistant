@@ -1,0 +1,68 @@
+import { Injectable } from '@angular/core';
+import { environment } from '../../../../environments/environment';
+
+export type ChatRole = 'user' | 'assistant';
+
+export interface ChatMessage {
+  role: ChatRole;
+  content: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ChatService {
+  private readonly endpoint = `${environment.apiUrl}/api/chat`;
+
+  /**
+   * Sends the conversation to the backend and calls onDelta for each streamed chunk.
+   * Resolves when the stream finishes; rejects with a user-facing message on failure.
+   */
+  async stream(
+    messages: ChatMessage[],
+    onDelta: (text: string) => void,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    let res: Response;
+    try {
+      res = await fetch(this.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages }),
+        signal,
+      });
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      throw new Error('Could not reach the server. It may be waking up; try again in a few seconds.');
+    }
+
+    if (!res.ok || !res.body) {
+      const body = await res.json().catch(() => null);
+      throw new Error(body?.error ?? `Request failed (${res.status})`);
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      let sep: number;
+      while ((sep = buffer.indexOf('\n\n')) !== -1) {
+        const event = buffer.slice(0, sep);
+        buffer = buffer.slice(sep + 2);
+
+        const isError = event.split('\n').some((l) => l.startsWith('event: error'));
+        const dataLine = event.split('\n').find((l) => l.startsWith('data: '));
+        if (!dataLine) continue;
+        const data = dataLine.slice(6);
+        if (data === '[DONE]') return;
+
+        const parsed = JSON.parse(data);
+        if (isError) throw new Error(parsed.error ?? 'The AI provider returned an error.');
+        if (parsed.delta) onDelta(parsed.delta);
+      }
+    }
+  }
+}
