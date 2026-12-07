@@ -1,0 +1,39 @@
+<section class="chat">
+  <div class="messages" #scroller aria-live="polite">
+    @if (messages().length === 0) {
+      <p class="empty">Ask me anything to get started.</p>
+    }
+    @for (msg of messages(); track $index) {
+      <div class="message" [class.user]="msg.role === 'user'">
+        <span class="role">{{ msg.role === 'user' ? 'You' : 'Assistant' }}</span>
+        <p class="content">{{ msg.content }}@if (loading() && $last && msg.role === 'assistant') {<span class="cursor">▍</span>}</p>
+      </div>
+    }
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <form class="composer" (ngSubmit)="send()">
+    <textarea
+      name="draft"
+      [(ngModel)]="draft"
+      (keydown)="onKeydown($event)"
+      rows="2"
+      maxlength="8000"
+      placeholder="Type a message… (Enter to send, Shift+Enter for a new line)"
+      aria-label="Message"
+    ></textarea>
+    <div class="actions">
+      @if (loading()) {
+        <button type="button" (click)="stop()">Stop</button>
+      } @else {
+        <button type="submit" [disabled]="!draft.trim()">Send</button>
+      }
+      <button type="button" class="secondary" (click)="clear()" [disabled]="messages().length === 0">
+        New chat
+      </button>
+    </div>
+  </form>
+</section>

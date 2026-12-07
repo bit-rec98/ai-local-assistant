@@ -1,0 +1,16 @@
+.home {
+  max-width: 640px;
+  margin: 3rem auto;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  h1 {
+    font-size: 2rem;
+  }
+
+  a {
+    color: #1a73e8;
+  }
+}
