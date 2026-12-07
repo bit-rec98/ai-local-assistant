@@ -1,5 +1,6 @@
 import { loadConfig } from './config.ts';
 import { createApp } from './app.ts';
+import { createOriginMatcher } from './origins.ts';
 
 const config = loadConfig();
 
@@ -12,5 +13,9 @@ createApp(config).listen(config.port, () => {
   if (config.fallbackModels.length) {
     console.log(`[startup] Fallback models: ${config.fallbackModels.join(', ')}`);
   }
-  console.log(`[startup] Allowed origins: ${config.allowedOrigins.join(', ')}`);
+  const origins = createOriginMatcher(config.allowedOrigins);
+  console.log(`[startup] Allowed origins: ${origins.entries.join(', ') || '(none)'}`);
+  for (const bad of origins.invalid) {
+    console.warn(`[startup] Ignoring invalid ALLOWED_ORIGINS entry: ${JSON.stringify(bad)}`);
+  }
 });

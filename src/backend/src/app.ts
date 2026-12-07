@@ -4,6 +4,7 @@ import { rateLimit } from 'express-rate-limit';
 import { validateMessages } from './validation.ts';
 import { streamWithFallback } from './llm.ts';
 import type { AppConfig, FetchLike, ProviderError } from './types.ts';
+import { createOriginMatcher } from './origins.ts';
 
 interface AppOptions {
   fetchImpl?: FetchLike;
@@ -28,15 +29,27 @@ export function createApp(config: AppConfig, { fetchImpl = fetch, retryDelayMs }
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
-  app.use(
-    cors({
-      origin(origin, cb) {
-        // Allow non-browser clients (curl, health checks) that send no Origin.
-        cb(null, !origin || config.allowedOrigins.includes(origin));
-      },
-      methods: ['GET', 'POST'],
-    }),
-  );
+  const origins = createOriginMatcher(config.allowedOrigins);
+  const warnedOrigins = new Set<string>();
+
+  // Reject browser requests from unknown origins explicitly. Without this, the cors package
+  // silently skips them and a preflight falls through to a 404, which hides the real cause.
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    // Non-browser clients (curl, Render health checks) send no Origin header.
+    if (!origin || origins.isAllowed(origin)) return next();
+
+    if (!warnedOrigins.has(origin)) {
+      warnedOrigins.add(origin);
+      console.warn(
+        `[cors] Blocked origin "${origin}". Allowed: ${origins.entries.join(', ') || '(none)'}. ` +
+          'Add it to ALLOWED_ORIGINS if it is your frontend.',
+      );
+    }
+    res.status(403).json({ error: 'Origin not allowed' });
+  });
+
+  app.use(cors({ origin: true, methods: ['GET', 'POST'], maxAge: 600 }));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => {
