@@ -42,3 +42,7 @@ Thumbs.db
 
 # Generated at build time by scripts/set-env.ts
 /src/environments/environment.prod.ts
+/src/environments/environment.development.ts
+
+# Local settings
+.env

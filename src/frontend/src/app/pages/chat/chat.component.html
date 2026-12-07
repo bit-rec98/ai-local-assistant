@@ -14,6 +14,9 @@
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
   }
+  @if (remaining() !== null) {
+    <p class="quota">{{ remaining() }} {{ remaining() === 1 ? 'message' : 'messages' }} left today</p>
+  }
 
   <form class="composer" (ngSubmit)="send()">
     <textarea
