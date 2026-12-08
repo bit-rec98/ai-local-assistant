@@ -14,7 +14,10 @@ a fallback). Because the backend speaks the OpenAI-compatible chat-completions p
   falls back to the next configured model before anything is shown to the user.
 - **Provider-agnostic backend**: Gemini by default, Groq built in, any OpenAI-compatible API via `LLM_BASE_URL`.
 - **Secrets stay server-side**: the API key lives only on the backend; the browser never sees it.
-- **Abuse limits for a public demo**: CORS allow-list, per-IP rate limiting, and size limits on conversations.
+- **Sign-in required**: accounts via Supabase Auth, with email + password (confirmed by email) or Google.
+  The API verifies every request's access token and rejects anonymous calls.
+- **Spam protection**: per-user and app-wide daily message limits stored in Postgres, plus per-IP rate limiting,
+  a CORS allow-list, and size limits on conversations.
 - **Free to host**: designed for Render (API) plus Vercel or Netlify (frontend) free tiers.
 
 ## Architecture
@@ -23,12 +26,22 @@ a fallback). Because the backend speaks the OpenAI-compatible chat-completions p
 ┌────────────────────────┐   POST /api/chat    ┌──────────────────────┐   chat/completions   ┌─────────────────┐
 │ Angular 18 SPA         │ ──────────────────▶ │ Express 5 API        │ ───────────────────▶ │ Gemini (default)│
 │ Vercel / Netlify       │ ◀── SSE stream ──── │ Render               │ ◀── SSE stream ───── │ or Groq         │
-└────────────────────────┘                     └──────────────────────┘                      └─────────────────┘
+└───────────┬────────────┘   + Bearer token    └──────────┬───────────┘                      └─────────────────┘
+            │ sign-up / sign-in                           │ verify token (JWKS), count daily quota
+            ▼                                             ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│ Supabase: Auth (email + password, Google) and Postgres (quotas)        │
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
-1. The chat page sends the whole conversation (`{ messages: [{ role, content }] }`) to `POST /api/chat`.
-2. The API validates it, adds the system prompt, and calls the provider with `stream: true`.
-3. Each text chunk is forwarded to the browser as an SSE event `data: {"delta": "..."}`, ending with `data: [DONE]`.
+1. The user signs in through Supabase Auth in the browser; supabase-js keeps the session and refreshes it.
+2. The chat page sends the conversation (`{ messages: [{ role, content }] }`) to `POST /api/chat` with
+   `Authorization: Bearer <access token>`.
+3. The API verifies the token's signature against the Supabase project's public keys, validates the request, and
+   counts it against the user's and the app's daily limits (`consume_chat_quota` in Postgres). The remaining
+   messages for today come back in the `X-Quota-Remaining` header.
+4. The API adds the system prompt and calls the provider with `stream: true`.
+5. Each text chunk is forwarded to the browser as an SSE event `data: {"delta": "..."}`, ending with `data: [DONE]`.
    Errors before streaming starts return JSON with a 4xx/5xx status; errors mid-stream arrive as `event: error`.
 
 ## Tech stack
@@ -38,6 +51,7 @@ a fallback). Because the backend speaks the OpenAI-compatible chat-completions p
 | Frontend | Angular 18 (standalone components, signals), TypeScript, SCSS |
 | Backend | Node.js ≥ 22.18, Express 5, TypeScript (compiled with `tsc`; run directly in dev via Node type stripping) |
 | LLM | Google Gemini API (OpenAI-compatible endpoint); Groq as an alternative |
+| Auth & data | Supabase Auth (supabase-js in the browser, `jose` JWT verification in the API), Supabase Postgres |
 | Tests | `node:test` (backend), Jasmine + Karma (frontend) |
 | Hosting | Render (backend), Vercel or Netlify (frontend) |
 
@@ -49,44 +63,68 @@ a fallback). Because the backend speaks the OpenAI-compatible chat-completions p
 │   ├── backend/                  Express API (TypeScript)
 │   │   ├── src/
 │   │   │   ├── server.ts         Entry point: loads config, starts HTTP server
-│   │   │   ├── app.ts            Routes, CORS, rate limiting, SSE streaming
+│   │   │   ├── app.ts            Routes, CORS, auth check, quotas, SSE streaming
+│   │   │   ├── auth.ts           Supabase access-token verification
+│   │   │   ├── quota.ts          Daily quotas (Supabase RPC; in-memory for local dev)
+│   │   │   ├── origins.ts        CORS origin normalization and matching
 │   │   │   ├── llm.ts            Provider client, retry and model fallback
 │   │   │   ├── config.ts         Environment variables and provider presets
 │   │   │   ├── validation.ts     Request validation and limits
 │   │   │   ├── types.ts          Shared types
 │   │   │   └── list-models.ts    `npm run models`: lists models your key can use
-│   │   ├── test/                 API, config and fallback tests
+│   │   ├── test/                 API, auth, quota, config and fallback tests
 │   │   └── .env.example
 │   └── frontend/                 Angular app
 │       ├── src/app/
-│       │   ├── pages/chat/       Chat UI
-│       │   ├── core/services/    ChatService (streaming client), auth (planned)
+│       │   ├── pages/            Chat, login, register, reset-password, home
+│       │   ├── core/services/    AuthService + route guards, ChatService (streaming client)
 │       │   └── layout/           Header and footer
-│       ├── scripts/set-env.ts    Injects API_URL into the production build
+│       ├── scripts/set-env.ts    Generates the environment file from API_URL / SUPABASE_* variables
 │       └── vercel.json
+├── supabase/migrations/          SQL for the daily quota table and function
 ├── render.yaml                   Render blueprint for the backend
 └── netlify.toml                  Netlify config for the frontend
 ```
 
 ## Getting started
 
-Requirements: Node.js 22.18 or newer, and a free Gemini API key from https://aistudio.google.com/apikey.
+Requirements: Node.js 22.18 or newer, a free Gemini API key from https://aistudio.google.com/apikey, and a free
+Supabase project (see [Supabase setup](#supabase-setup)).
 
 ```bash
 # Backend: http://localhost:3000
 cd src/backend
-cp .env.example .env          # paste your key into LLM_API_KEY
+cp .env.example .env          # set LLM_API_KEY, SUPABASE_URL, SUPABASE_SECRET_KEY
 npm install
 npm run models                # optional: check which models your key can use
 npm run dev
 
 # Frontend: http://localhost:4200 (in a second terminal)
 cd src/frontend
+cp .env.example .env          # set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY
 npm install
 npm start
 ```
 
-Open http://localhost:4200/chat.
+Open http://localhost:4200, create an account (or use Google), and start chatting.
+
+To work on the chat without Supabase, set `AUTH_DISABLED=true` in the backend `.env` (never in production): the
+API then skips the token check and uses in-memory quotas. The frontend still needs Supabase to show the chat page.
+
+### Supabase setup
+
+1. Create a free project at https://supabase.com.
+2. **Quota table:** SQL Editor → New query → paste `supabase/migrations/20261207000000_daily_chat_quota.sql` → Run.
+3. **Keys:** Project Settings → API Keys. The **publishable** key goes to the frontend; the **secret** key goes to
+   the backend only.
+4. **URLs:** Authentication → URL Configuration:
+   - Site URL: your frontend, e.g. `https://my-app.netlify.app`
+   - Redirect URLs: `https://my-app.netlify.app/**` and `http://localhost:4200/**`
+5. **Email sign-up:** Authentication → Sign In / Providers → Email: keep **Confirm email** on. Supabase's built-in
+   email sender allows only a few emails per hour; configure custom SMTP for real traffic.
+6. **Google sign-in:** create an OAuth client (Web application) in Google Cloud Console → APIs & Services →
+   Credentials, with authorized redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`. Paste its client
+   ID and secret into Authentication → Sign In / Providers → Google and enable it.
 
 ### Useful commands
 
@@ -99,7 +137,7 @@ Open http://localhost:4200/chat.
 | backend | `npm run models` | List models available to your API key |
 | frontend | `npm start` | Dev server |
 | frontend | `npx ng test --watch=false` | Unit tests |
-| frontend | `npm run build` | Production build (reads `API_URL`) |
+| frontend | `npm run build` | Production build (reads `API_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`) |
 
 ## Configuration
 
@@ -114,11 +152,25 @@ Backend environment variables (see `src/backend/.env.example`):
 | `LLM_BASE_URL` | provider preset | Use another OpenAI-compatible API |
 | `ALLOWED_ORIGINS` | `http://localhost:4200` | CORS allow-list, comma-separated (e.g. `https://my-app.netlify.app,http://localhost:4200`). Entries are normalized (quotes, trailing slashes and paths are ignored), `*` matches one hostname label (e.g. `https://*--my-app.netlify.app` for Netlify deploy previews), and blocked origins are logged as `[cors] Blocked origin ...` |
 | `RATE_LIMIT_PER_MINUTE` | `20` | Per-IP limit on `/api/chat` |
+| `SUPABASE_URL` | (none) | Required. `https://<project-ref>.supabase.co` |
+| `SUPABASE_SECRET_KEY` | (none) | Required. Secret key (`sb_secret_...`) or legacy `service_role` key; server-side only |
+| `DAILY_USER_LIMIT` | `50` | Messages per user per day (resets 00:00 UTC) |
+| `DAILY_GLOBAL_LIMIT` | `500` | Messages for the whole app per day; keep it under your LLM free-tier quota |
+| `AUTH_DISABLED` | `false` | `true` skips sign-in. Local development only |
 | `SYSTEM_PROMPT` | generic assistant | System prompt sent with every request |
 | `PORT` | `3000` | Set automatically on Render |
 
-Frontend build variable: `API_URL`, the backend's public URL. It is baked in at build time, so redeploy the
-frontend if it changes.
+If `SUPABASE_URL` or `SUPABASE_SECRET_KEY` is missing (and `AUTH_DISABLED` is not `true`), the chat answers 503:
+auth fails closed instead of leaving the API open. `/api/health` reports `"auth": "supabase" | "not-configured" | "disabled"`.
+
+Frontend build variables (Netlify/Vercel settings, or `src/frontend/.env` locally). They are baked in at build time,
+so redeploy the frontend after changing them:
+
+| Variable | Purpose |
+| --- | --- |
+| `API_URL` | The backend's public URL, e.g. `https://my-api.onrender.com` |
+| `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | Publishable key (`sb_publishable_...`) or legacy anon key. Public by design; the build refuses a secret key |
 
 ## Deployment
 
@@ -126,17 +178,20 @@ frontend if it changes.
 
 1. Push the repository to GitHub.
 2. In Render: **New → Blueprint**, select the repo (it reads `render.yaml`).
-3. Set `LLM_API_KEY` and, once the frontend exists, `ALLOWED_ORIGINS` (e.g. `https://your-app.vercel.app`,
-   no trailing slash).
+3. Set `LLM_API_KEY`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` and, once the frontend exists, `ALLOWED_ORIGINS`
+   (e.g. `https://your-app.netlify.app`, no trailing slash).
 4. Check `https://<service>.onrender.com/api/health`.
 
 Free Render services sleep after about 15 minutes idle, so the first request afterwards can take 30 s or more.
 
 ### 2. Frontend on Vercel or Netlify (free)
 
-- **Vercel:** New Project → import the repo → set **Root Directory** to `src/frontend` → add
-  `API_URL=https://<service>.onrender.com` → Deploy.
-- **Netlify:** Add new site → import the repo (the root `netlify.toml` configures it) → add `API_URL` → Deploy.
+- **Vercel:** New Project → import the repo → set **Root Directory** to `src/frontend` → add `API_URL`,
+  `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` → Deploy.
+- **Netlify:** Add new site → import the repo, leave Base directory empty (the root `netlify.toml` configures it) →
+  add `API_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` → Deploy.
+
+Then add the frontend URL to Supabase's Site URL and Redirect URLs (see [Supabase setup](#supabase-setup)).
 
 ## Notes and limitations
 
@@ -145,10 +200,9 @@ Free Render services sleep after about 15 minutes idle, so the first request aft
 - Conversations live only in the browser tab; nothing is stored server-side.
 - A CORS error in the browser almost always means `ALLOWED_ORIGINS` does not list the frontend's origin; check the
   backend logs for `[cors] Blocked origin` and `[startup] Allowed origins`.
-- Login and registration pages are scaffolded but not implemented yet, and are hidden from the navigation.
+- A request counts against the daily limit once it passes validation, even if the LLM call then fails.
 
 ## Roadmap
 
-- User accounts and authentication
 - Persisted conversation history
 - Markdown and code rendering in answers

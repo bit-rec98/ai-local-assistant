@@ -1,1 +1,43 @@
-<p>register works!</p>
+<section class="auth-card">
+  <h1>Create an account</h1>
+
+  @if (sentTo()) {
+    <p class="auth-info" role="status">
+      Almost done: we sent a confirmation link to <strong>{{ sentTo() }}</strong>.
+      Open it to activate your account, then sign in.
+    </p>
+    <p class="auth-links"><a routerLink="/login">Go to sign in</a></p>
+  } @else {
+    @if (!auth.configured) {
+      <p class="auth-error" role="alert">Sign-up is not configured for this deployment.</p>
+    }
+    @if (error()) {
+      <p class="auth-error" role="alert">{{ error() }}</p>
+    }
+
+    <button type="button" class="auth-google" (click)="google()" [disabled]="!auth.configured">
+      Continue with Google
+    </button>
+    <p class="auth-divider"><span>or</span></p>
+
+    <form (ngSubmit)="submit()" #f="ngForm">
+      <label>
+        Email
+        <input name="email" type="email" [(ngModel)]="email" required autocomplete="email" />
+      </label>
+      <label>
+        Password <small>(at least {{ minLength }} characters)</small>
+        <input name="password" type="password" [(ngModel)]="password" required autocomplete="new-password" />
+      </label>
+      <label>
+        Confirm password
+        <input name="confirm" type="password" [(ngModel)]="confirm" required autocomplete="new-password" />
+      </label>
+      <button type="submit" [disabled]="busy() || !f.valid || !auth.configured">
+        {{ busy() ? 'Creating account…' : 'Create account' }}
+      </button>
+    </form>
+
+    <p class="auth-links"><a routerLink="/login">I already have an account</a></p>
+  }
+</section>

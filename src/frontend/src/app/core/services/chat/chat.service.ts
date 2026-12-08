@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { environment } from '../../../../environments/environment';
+import { AuthService } from '../auth/auth.service';
 
 export type ChatRole = 'user' | 'assistant';
 
@@ -8,9 +9,18 @@ export interface ChatMessage {
   content: string;
 }
 
+export interface StreamResult {
+  /** Messages left today for this user, if the server reported it. */
+  remaining: number | null;
+}
+
+/** The API rejected the session; the user has been sent to the sign-in page. */
+export class SessionExpiredError extends Error {}
+
 @Injectable({ providedIn: 'root' })
 export class ChatService {
   private readonly endpoint = `${environment.apiUrl}/api/chat`;
+  private readonly auth = inject(AuthService);
 
   /**
    * Sends the conversation to the backend and calls onDelta for each streamed chunk.
@@ -20,12 +30,18 @@ export class ChatService {
     messages: ChatMessage[],
     onDelta: (text: string) => void,
     signal?: AbortSignal,
-  ): Promise<void> {
+  ): Promise<StreamResult> {
+    const token = await this.auth.accessToken();
+    if (!token) {
+      await this.auth.handleExpiredSession();
+      throw new SessionExpiredError('Please sign in to chat.');
+    }
+
     let res: Response;
     try {
       res = await fetch(this.endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ messages }),
         signal,
       });
@@ -34,10 +50,17 @@ export class ChatService {
       throw new Error('Could not reach the server. It may be waking up; try again in a few seconds.');
     }
 
+    if (res.status === 401) {
+      await this.auth.handleExpiredSession();
+      throw new SessionExpiredError('Your session has expired. Please sign in again.');
+    }
     if (!res.ok || !res.body) {
       const body = await res.json().catch(() => null);
       throw new Error(body?.error ?? `Request failed (${res.status})`);
     }
+
+    const remainingHeader = res.headers.get('X-Quota-Remaining');
+    const result: StreamResult = { remaining: remainingHeader === null ? null : Number(remainingHeader) };
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
@@ -57,12 +80,13 @@ export class ChatService {
         const dataLine = event.split('\n').find((l) => l.startsWith('data: '));
         if (!dataLine) continue;
         const data = dataLine.slice(6);
-        if (data === '[DONE]') return;
+        if (data === '[DONE]') return result;
 
         const parsed = JSON.parse(data);
         if (isError) throw new Error(parsed.error ?? 'The AI provider returned an error.');
         if (parsed.delta) onDelta(parsed.delta);
       }
     }
+    return result;
   }
 }
