@@ -6,6 +6,7 @@ import { streamWithFallback } from './llm.ts';
 import type { AppConfig, AuthUser, FetchLike, ProviderError, QuotaStore } from './types.ts';
 import { AuthError, bearerToken, createSupabaseVerifier, type TokenVerifier } from './auth.ts';
 import { createMemoryQuotaStore, createSupabaseQuotaStore } from './quota.ts';
+import { authConfigIssues } from './config.ts';
 import { createOriginMatcher, forLog } from './origins.ts';
 
 interface AppOptions {
@@ -21,7 +22,7 @@ const DEV_USER: AuthUser = { id: '00000000-0000-0000-0000-000000000000', email: 
 
 /** True when auth is enforced and has everything it needs. */
 export function authReady(config: AppConfig): boolean {
-  return config.auth.disabled || Boolean(config.auth.supabaseUrl && config.auth.supabaseSecretKey);
+  return authConfigIssues(config.auth).length === 0;
 }
 
 function errorResponse(status: number | undefined): { status: number; message: string } {
@@ -58,7 +59,7 @@ export function createApp(config: AppConfig, options: AppOptions = {}): Express 
       res.locals.user = DEV_USER;
       return next();
     }
-    if (!verifyToken || !quotaStore) {
+    if (!verifyToken || !quotaStore || (!options.verifyToken && !authReady(config))) {
       res.status(503).json({ error: 'Sign-in is not configured on the server.' });
       return;
     }
@@ -138,6 +139,8 @@ export function createApp(config: AppConfig, options: AppOptions = {}): Express 
       provider: config.provider,
       model: config.model,
       auth: config.auth.disabled ? 'disabled' : authReady(config) ? 'supabase' : 'not-configured',
+      // Which settings are missing or wrong (names only, never values), to diagnose a deploy without logs.
+      ...(authReady(config) ? {} : { authIssues: authConfigIssues(config.auth) }),
     });
   });
 
