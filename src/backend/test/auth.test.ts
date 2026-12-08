@@ -214,3 +214,37 @@ test('AUTH_DISABLED=true opens the chat for local development', async () => {
     server.close();
   }
 });
+
+// ---------- configuration diagnostics ----------
+
+test('authConfigIssues names missing or wrong settings without echoing values', async () => {
+  const { authConfigIssues } = await import('../src/config.ts');
+  const issues = (env: Record<string, string>) => authConfigIssues(loadConfig(env).auth);
+
+  assert.deepEqual(issues({}), ['SUPABASE_URL is not set', 'SUPABASE_SECRET_KEY is not set']);
+  assert.deepEqual(issues({ SUPABASE_URL: 'https://abc.supabase.co', SUPABASE_SECRET_KEY: 'sb_secret_x' }), []);
+  // Supabase docs call the legacy key SUPABASE_SERVICE_ROLE_KEY; accept that name too.
+  assert.deepEqual(issues({ SUPABASE_URL: 'https://abc.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_x' }), []);
+  assert.match(
+    issues({ SUPABASE_URL: 'https://abc.supabase.co', SUPABASE_SECRET_KEY: 'sb_publishable_x' })[0] ?? '',
+    /publishable key/,
+  );
+  const anonJwt = `eyJhbGciOiJIUzI1NiJ9.${Buffer.from('{"role":"anon"}').toString('base64url')}.sig`;
+  assert.match(issues({ SUPABASE_URL: 'https://abc.supabase.co', SUPABASE_SECRET_KEY: anonJwt })[0] ?? '', /anon key/);
+  assert.match(
+    issues({ SUPABASE_URL: 'https://abc.supabase.co/rest/v1', SUPABASE_SECRET_KEY: 'sb_secret_x' })[0] ?? '',
+    /no path/,
+  );
+  assert.deepEqual(issues({ AUTH_DISABLED: 'true' }), []);
+});
+
+test('health reports which auth settings are missing', async () => {
+  const { server, url } = await startApp({ SUPABASE_URL: 'https://abc.supabase.co' });
+  try {
+    const health = (await (await fetch(`${url}/api/health`)).json()) as { auth: string; authIssues?: string[] };
+    assert.equal(health.auth, 'not-configured');
+    assert.deepEqual(health.authIssues, ['SUPABASE_SECRET_KEY is not set']);
+  } finally {
+    server.close();
+  }
+});
