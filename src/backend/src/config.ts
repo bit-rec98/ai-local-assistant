@@ -50,5 +50,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     // e.g. "https://my-app.vercel.app,http://localhost:4200"
     allowedOrigins: splitList(env.ALLOWED_ORIGINS || 'http://localhost:4200'),
     rateLimitPerMinute: Number(env.RATE_LIMIT_PER_MINUTE) || 20,
+    auth: {
+      disabled: env.AUTH_DISABLED === 'true',
+      supabaseUrl: (env.SUPABASE_URL || '').trim().replace(/\/+$/, ''),
+      supabaseSecretKey: (env.SUPABASE_SECRET_KEY || '').trim(),
+      dailyUserLimit: Number(env.DAILY_USER_LIMIT) || 50,
+      dailyGlobalLimit: Number(env.DAILY_GLOBAL_LIMIT) || 500,
+    },
   };
 }

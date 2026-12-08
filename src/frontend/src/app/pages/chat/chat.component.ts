@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnDestroy, ViewChild, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ChatMessage, ChatService } from '../../core/services/chat/chat.service';
+import { ChatMessage, ChatService, SessionExpiredError } from '../../core/services/chat/chat.service';
 
 @Component({
   selector: 'app-chat',
@@ -15,6 +15,8 @@ export class ChatComponent implements OnDestroy {
   readonly messages = signal<ChatMessage[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  /** Messages left today, as reported by the server. */
+  readonly remaining = signal<number | null>(null);
   draft = '';
 
   private abort?: AbortController;
@@ -34,7 +36,7 @@ export class ChatComponent implements OnDestroy {
 
     this.abort = new AbortController();
     try {
-      await this.chat.stream(
+      const { remaining } = await this.chat.stream(
         history,
         (delta) => {
           this.messages.update((msgs) => {
@@ -45,8 +47,10 @@ export class ChatComponent implements OnDestroy {
         },
         this.abort.signal,
       );
+      if (remaining !== null) this.remaining.set(remaining);
     } catch (err) {
-      if (!this.abort.signal.aborted) {
+      // On an expired session the user is already being sent to the sign-in page.
+      if (!this.abort.signal.aborted && !(err instanceof SessionExpiredError)) {
         this.error.set(err instanceof Error ? err.message : 'Something went wrong.');
       }
     } finally {

@@ -1,1 +1,37 @@
-<p>login works!</p>
+<section class="auth-card">
+  <h1>Sign in</h1>
+
+  @if (!auth.configured) {
+    <p class="auth-error" role="alert">Sign-in is not configured for this deployment.</p>
+  }
+  @if (info()) {
+    <p class="auth-info" role="status">{{ info() }}</p>
+  }
+  @if (error()) {
+    <p class="auth-error" role="alert">{{ error() }}</p>
+  }
+
+  <button type="button" class="auth-google" (click)="google()" [disabled]="!auth.configured">
+    Continue with Google
+  </button>
+  <p class="auth-divider"><span>or</span></p>
+
+  <form (ngSubmit)="submit()" #f="ngForm">
+    <label>
+      Email
+      <input name="email" type="email" [(ngModel)]="email" required autocomplete="email" />
+    </label>
+    <label>
+      Password
+      <input name="password" type="password" [(ngModel)]="password" required autocomplete="current-password" />
+    </label>
+    <button type="submit" [disabled]="busy() || !f.valid || !auth.configured">
+      {{ busy() ? 'Signing in…' : 'Sign in' }}
+    </button>
+  </form>
+
+  <p class="auth-links">
+    <button type="button" class="link" (click)="forgotPassword()" [disabled]="!auth.configured">Forgot password?</button>
+    <a routerLink="/register">Create an account</a>
+  </p>
+</section>

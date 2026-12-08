@@ -1,5 +1,13 @@
 <section class="home">
   <h1>AI Assistant</h1>
   <p>A simple chat assistant powered by large language models.</p>
-  <a routerLink="/chat">Start chatting →</a>
+  @if (auth.user()) {
+    <a routerLink="/chat">Continue chatting →</a>
+  } @else {
+    <p>Sign in with Google or an email account to start chatting.</p>
+    <div class="actions">
+      <a routerLink="/register" class="primary">Create a free account</a>
+      <a routerLink="/login">Sign in</a>
+    </div>
+  }
 </section>

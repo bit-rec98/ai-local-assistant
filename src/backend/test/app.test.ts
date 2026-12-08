@@ -5,7 +5,9 @@ import type { AddressInfo } from 'node:net';
 import { createApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
 import { streamWithFallback } from '../src/llm.ts';
-import type { FetchLike, ProviderError } from '../src/types.ts';
+import type { AuthUser, FetchLike, ProviderError } from '../src/types.ts';
+import { AuthError } from '../src/auth.ts';
+import { createMemoryQuotaStore } from '../src/quota.ts';
 import { createOriginMatcher, forLog, normalizeOrigin } from '../src/origins.ts';
 
 // ---------- helpers ----------
@@ -36,7 +38,7 @@ async function listen(app: ReturnType<typeof createApp>): Promise<{ server: Serv
   return { server, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}` };
 }
 
-const postChat = (url: string, body: unknown, headers: Record<string, string> = {}) =>
+const postChat = (url: string, body: unknown, headers: Record<string, string> = AUTH) =>
   fetch(`${url}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...headers },
@@ -50,6 +52,16 @@ async function collect(gen: AsyncGenerator<string>): Promise<string> {
 }
 
 const quietLog = { warn() {} };
+
+/** Test auth: the token "good" belongs to a test user, anything else is rejected. */
+const testAuth = (limits = { dailyUserLimit: 50, dailyGlobalLimit: 500 }) => ({
+  verifyToken: async (token: string): Promise<AuthUser> => {
+    if (token.startsWith('good')) return { id: token, email: 't@example.com' };
+    throw new AuthError('bad token');
+  },
+  quotaStore: createMemoryQuotaStore(limits),
+});
+const AUTH = { Authorization: 'Bearer good' };
 const userHi = [{ role: 'user' as const, content: 'hi' }];
 
 // ---------- HTTP API ----------
@@ -65,7 +77,9 @@ let server: Server;
 let base: string;
 before(async () => {
   const config = loadConfig({ LLM_API_KEY: 'test-key', ALLOWED_ORIGINS: 'http://allowed.test' });
-  ({ server, url: base } = await listen(createApp(config, { fetchImpl: fakeFetch, retryDelayMs: 0 })));
+  ({ server, url: base } = await listen(
+    createApp(config, { fetchImpl: fakeFetch, retryDelayMs: 0, ...testAuth() }),
+  ));
 });
 after(() => server.close());
 
@@ -123,7 +137,7 @@ test('CORS only allows configured origins', async () => {
 });
 
 test('returns 503 when no API key is configured', async () => {
-  const { server: s, url } = await listen(createApp(loadConfig({}), { fetchImpl: fakeFetch }));
+  const { server: s, url } = await listen(createApp(loadConfig({}), { fetchImpl: fakeFetch, ...testAuth() }));
   const res = await postChat(url, { messages: userHi });
   s.close();
   assert.equal(res.status, 503);
@@ -133,6 +147,7 @@ test('calls the configured provider URL with the API key', async () => {
   const calls: { url: string; auth: string | undefined; model: string }[] = [];
   const { server: s, url } = await listen(
     createApp(loadConfig({ LLM_API_KEY: 'k' }), {
+      ...testAuth(),
       fetchImpl: async (u, init) => {
         const headers = init.headers as Record<string, string>;
         calls.push({ url: u, auth: headers.Authorization, model: modelOf(init) });

@@ -13,4 +13,18 @@
   a {
     color: #1a73e8;
   }
+
+  .actions {
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+  }
+
+  .primary {
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    background: #1a73e8;
+    color: #fff;
+    text-decoration: none;
+  }
 }

@@ -1,8 +1,18 @@
 import { loadConfig } from './config.ts';
-import { createApp } from './app.ts';
+import { authReady, createApp } from './app.ts';
 import { createOriginMatcher } from './origins.ts';
 
 const config = loadConfig();
+
+if (config.auth.disabled) {
+  console.warn('[startup] AUTH_DISABLED=true: /api/chat is open to anyone. Use this only for local development.');
+} else if (!authReady(config)) {
+  console.warn('[startup] SUPABASE_URL / SUPABASE_SECRET_KEY are not set: /api/chat will answer 503.');
+} else {
+  console.log(
+    `[startup] Auth: Supabase (${config.auth.supabaseUrl}); daily limits ${config.auth.dailyUserLimit}/user, ${config.auth.dailyGlobalLimit} total`,
+  );
+}
 
 if (!config.apiKey) {
   console.warn('[startup] LLM_API_KEY is not set: /api/chat will answer 503.');
