@@ -1,0 +1,96 @@
+# Frontend
+
+An Angular 18 single-page app (`src/frontend`) built with standalone components, signals and the new control flow
+(`@if`, `@for`). It is a static site: Netlify (or Vercel) serves the build output, and all dynamic work happens in
+the browser, the API, or Supabase.
+
+## Structure
+
+```
+src/app/
+├── app.routes.ts              Routes (lazy-loaded pages) and guards
+├── core/services/
+│   ├── auth/auth.service.ts   Supabase client, session signal, sign-in/up/out, password reset
+│   ├── auth/auth.guard.ts     authGuard (/chat) and guestGuard (/login, /register)
+│   └── chat/chat.service.ts   Streaming client for POST /api/chat
+├── pages/
+│   ├── chat/                  Chat UI
+│   ├── login/ register/       Email + Google sign-in, account creation
+│   ├── reset-password/        New password after the reset email
+│   └── home/ about/ contact/  Static pages
+└── layout/components/         Header (navigation, account) and footer
+```
+
+Every page is lazy-loaded, so the chat code is only downloaded when the user opens the chat.
+
+## Pages
+
+| Route | Access | Purpose |
+| --- | --- | --- |
+| `/` | Public | Introduction; buttons to create an account or sign in, or to continue chatting |
+| `/chat` | Signed in | The chat |
+| `/login` | Signed out | Email + password, "Continue with Google", "Forgot password?" |
+| `/register` | Signed out | Account creation with password confirmation (min. 8 characters) |
+| `/reset-password` | Via email link | Choose a new password |
+
+## Chat and streaming
+
+`ChatService.stream(messages, onDelta, signal)` uses `fetch` instead of Angular's `HttpClient`, because it needs to
+read the response body incrementally:
+
+1. Get a fresh access token from `AuthService`; send the whole conversation with `Authorization: Bearer`.
+2. Read `response.body` with a `ReadableStream` reader and `TextDecoder`, splitting on blank lines (SSE event
+   boundaries; one network chunk can hold part of an event or several events).
+3. Call `onDelta(text)` for each `data: {"delta": ...}`, throw on `event: error`, stop at `data: [DONE]`.
+4. Return the `X-Quota-Remaining` value so the page can show "N messages left today".
+
+`ChatComponent` keeps the conversation in a `signal<ChatMessage[]>`. It appends an empty assistant message, then
+replaces it with each update (immutable updates keep change detection simple). It auto-scrolls as text arrives.
+
+UX details:
+
+- **Enter** sends, **Shift+Enter** adds a new line; **Stop** aborts the request through an `AbortController`;
+  **New chat** clears the conversation.
+- A blinking cursor marks the message being written.
+- An empty assistant bubble is removed if the request fails or is cancelled.
+- Server messages (quota reached, model busy, server waking up) are shown as-is, because the API writes them for
+  end users.
+- Answers are rendered as plain text with `white-space: pre-wrap`. No HTML from the model is ever interpreted,
+  which rules out injecting markup through a prompt.
+
+## Authentication in the UI
+
+See [Authentication and quotas](authentication.md) for the flows. UI-specific points:
+
+- The header shows "Sign in / Create account" or the user's email and "Sign out", driven by the `user` signal.
+- The Supabase client is created outside Angular's zone and uses `processLock`. This avoids a known conflict
+  between zone.js and the browser `LockManager` that supabase-js uses by default.
+- Supabase error messages are mapped to friendlier text (wrong password, unconfirmed email, rate limited, provider
+  not enabled).
+- If the build has no Supabase settings, the auth pages say sign-in is not configured instead of failing.
+
+## Build-time configuration
+
+Angular apps are static, so configuration is baked in at build time. `scripts/set-env.ts` runs before
+`ng serve`/`ng build` and generates the environment file from variables (Netlify settings, or `src/frontend/.env`
+locally):
+
+| Variable | Purpose |
+| --- | --- |
+| `API_URL` | Backend base URL |
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_PUBLISHABLE_KEY` | Public client key (legacy name `SUPABASE_ANON_KEY` also accepted) |
+
+The generated files (`environment.development.ts`, `environment.prod.ts`) are git-ignored and swapped in through
+`fileReplacements` in `angular.json`. The script **refuses to build** if it detects a Supabase secret key
+(`sb_secret_…` or a `service_role` key), because anything in the bundle is public.
+
+## Tests
+
+Jasmine + Karma (`npx ng test --watch=false`):
+
+- `AppComponent`: renders with navigation.
+- `ChatComponent`: streamed deltas build the reply; errors drop the empty bubble; the quota counter updates; an
+  expired session shows no error, because the user is being redirected.
+- Guards: signed-out users are redirected with a return URL; signed-in users pass; guests-only pages redirect.
+  These tests caught an `inject()`-after-`await` bug before it shipped.
