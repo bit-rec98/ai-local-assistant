@@ -53,9 +53,43 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     auth: {
       disabled: env.AUTH_DISABLED === 'true',
       supabaseUrl: (env.SUPABASE_URL || '').trim().replace(/\/+$/, ''),
-      supabaseSecretKey: (env.SUPABASE_SECRET_KEY || '').trim(),
+      // SUPABASE_SERVICE_ROLE_KEY is the name Supabase's own docs use for the legacy key; accept both.
+      supabaseSecretKey: (env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY || '').trim(),
       dailyUserLimit: Number(env.DAILY_USER_LIMIT) || 50,
       dailyGlobalLimit: Number(env.DAILY_GLOBAL_LIMIT) || 500,
     },
   };
+}
+
+/**
+ * Problems with the auth settings, phrased for whoever configures the server. Empty when auth is ready
+ * (or explicitly disabled). Only names variables and key types; never echoes secret values.
+ */
+export function authConfigIssues(auth: AppConfig['auth']): string[] {
+  if (auth.disabled) return [];
+  const issues: string[] = [];
+  if (!auth.supabaseUrl) {
+    issues.push('SUPABASE_URL is not set');
+  } else if (!/^https?:\/\/[^/\s]+$/.test(auth.supabaseUrl)) {
+    issues.push('SUPABASE_URL should look like https://<project-ref>.supabase.co (no path)');
+  }
+  const key = auth.supabaseSecretKey;
+  if (!key) {
+    issues.push('SUPABASE_SECRET_KEY is not set');
+  } else if (key.startsWith('sb_publishable_')) {
+    issues.push('SUPABASE_SECRET_KEY contains the publishable key; use the secret key (sb_secret_...)');
+  } else if (key.startsWith('eyJ') && jwtRole(key) === 'anon') {
+    issues.push('SUPABASE_SECRET_KEY contains the anon key; use the secret or service_role key');
+  }
+  return issues;
+}
+
+/** Reads the role claim of a legacy Supabase API key (a JWT), without verifying it. */
+function jwtRole(token: string): string | undefined {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString());
+    return typeof payload.role === 'string' ? payload.role : undefined;
+  } catch {
+    return undefined;
+  }
 }
