@@ -1,0 +1,70 @@
+# Development
+
+## Prerequisites
+
+- Node.js **22.18 or newer**: the backend runs TypeScript directly through Node's built-in type stripping.
+- A Gemini API key from https://aistudio.google.com/apikey.
+- A Supabase project (see [Deployment → Supabase](deployment.md#1-supabase)). A separate project for development
+  keeps test accounts out of production.
+
+## Run locally
+
+```bash
+# Backend → http://localhost:3000
+cd src/backend
+cp .env.example .env          # LLM_API_KEY, SUPABASE_URL, SUPABASE_SECRET_KEY
+npm install
+npm run dev                   # watches and restarts on changes
+
+# Frontend → http://localhost:4200 (second terminal)
+cd src/frontend
+cp .env.example .env          # SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY (API_URL defaults to localhost:3000)
+npm install
+npm start
+```
+
+For Supabase redirects to work locally, `http://localhost:4200/**` must be in the project's Redirect URLs and
+`http://localhost:4200` in the backend's `ALLOWED_ORIGINS` (the default).
+
+## Scripts
+
+| Where | Command | What it does |
+| --- | --- | --- |
+| backend | `npm run dev` | Run from TypeScript sources with auto-reload and `.env` |
+| backend | `npm test` | Run all `node:test` suites |
+| backend | `npm run typecheck` | Strict type-check of sources and tests |
+| backend | `npm run build` / `npm start` | Compile to `dist/` / run the compiled server (what Render does) |
+| backend | `npm run models` | List the models the LLM API key can use, marking the configured ones |
+| frontend | `npm start` | Generate the dev environment and start `ng serve` |
+| frontend | `npm run build` | Generate the production environment and build to `dist/frontend/browser` |
+| frontend | `npx ng test --watch=false` | Unit tests (needs Chrome; set `CHROME_BIN` if it is not found) |
+
+## Testing strategy
+
+The tests focus on behavior that would be expensive to discover in production: security checks, failure handling,
+and the streaming protocol.
+
+**Backend** (`src/backend/test`, 28 tests, no network or real keys needed):
+
+- **API**: streaming relay, system prompt injection, payload validation, error-status mapping, CORS allow/deny
+  and preflight.
+- **Auth**: real ES256 tokens are signed in the test and verified against a local JWKS server. Forged, expired,
+  foreign-issuer, anonymous, `anon`-role and `alg: none` tokens are rejected; the legacy HS256 path is covered;
+  the API fails closed when unconfigured.
+- **Quotas**: per-user and global limits; correct RPC headers for new and legacy Supabase keys; 429 end to end.
+- **LLM fallback**: retry on 503, skip on 429, no retry on 400, fallback order.
+- **Config and origins**: provider presets, origin normalization, wildcard scoping, over-broad wildcard detection,
+  bounded logging.
+
+Fakes are injected through `createApp(config, { fetchImpl, verifyToken, quotaStore })` instead of mocking modules,
+so tests exercise the real HTTP stack on an ephemeral port.
+
+**Frontend** (9 tests): chat streaming state, error handling, quota display, and route guards.
+
+## Git workflow
+
+- `main`: deployed; `development`: integration branch; short-lived feature branches (`feat/…`, `fix/…`,
+  `docs/…`) merged into `development` through pull requests.
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `feat(backend): …`,
+  `fix(frontend): …`, `docs: …`, `build: …`, `chore: …`.
+- Never commit `.env` files or generated `environment.*.ts` files (both are git-ignored).
