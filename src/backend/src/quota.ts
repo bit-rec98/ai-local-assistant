@@ -1,7 +1,7 @@
 import type { AuthConfig, FetchLike, QuotaResult, QuotaStore } from './types.ts';
 
 /**
- * Daily quotas stored in Supabase Postgres (see supabase/migrations), so they survive restarts of
+ * Daily quotas stored in Supabase Postgres (see ../supabase/migrations), so they survive restarts of
  * the free Render instance. Only the backend can call the function: it uses the secret key.
  */
 export function createSupabaseQuotaStore(config: AuthConfig, fetchImpl: FetchLike = fetch): QuotaStore {
