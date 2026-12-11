@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MarkdownPipe } from './markdown.pipe';
-import { ChatSidebarComponent } from './chat-sidebar.component';
+import { ChatSidebarComponent, type RenameRequest } from './chat-sidebar.component';
 import { ChatMessage, ChatService, SessionExpiredError } from '../../core/services/chat/chat.service';
 import { ChatHistoryService } from '../../core/services/history/chat-history.service';
 
@@ -123,6 +123,14 @@ export class ChatComponent implements OnDestroy {
     if (id === this.conversationId()) return;
     this.stop();
     void this.router.navigate(['/chat'], { queryParams: { [CONVERSATION_PARAM]: id } });
+  }
+
+  async rename({ id, title }: RenameRequest): Promise<void> {
+    try {
+      await this.history.rename(id, title);
+    } catch (err) {
+      this.saveError.set((err as Error).message);
+    }
   }
 
   async remove(id: string): Promise<void> {

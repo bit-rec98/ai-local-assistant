@@ -71,6 +71,8 @@ database decides what each user may touch.
   `/chat?c=<id>` without reloading the page. The question is saved while the answer streams; the answer is saved
   when it finishes. A stopped answer keeps its visible part; a failed one is not saved.
 - **Failures don't block chatting**: if saving fails, a notice says so and the conversation continues.
+- **Renaming**: the ✎ button edits a title in place; Enter or leaving the field saves, Escape cancels. Titles are
+  trimmed and limited to 120 characters, the same limit the database enforces.
 - **Reopening**: the sidebar lists the 100 most recent conversations. Switching conversations ignores late
   responses for the previous one. A deleted or foreign id shows "not found".
 - **Long conversations**: `ChatService` sends only the most recent messages that fit the API limits (40 messages,
@@ -129,7 +131,8 @@ Jasmine + Karma (`npx ng test --watch=false`):
 - `AppComponent`: renders with navigation.
 - `ChatComponent` with an in-memory history: saving question and answer, save failures, reopening and continuing
   a conversation, unknown ids.
-- `contextWindow` (message and character limits), `titleFrom`, and the sidebar (titles shown as text, actions).
+- `contextWindow` (message and character limits), `titleFrom`, `ChatHistoryService.rename` (validation, failed
+  saves), and the sidebar (titles shown as text, actions, in-place renaming).
 - `renderMarkdown`: formatting, highlighting, link attributes, and stripping of 10 injection payloads
   (scripts, handlers, images, `javascript:` links, iframes, styles, forms, SVG).
 - `ChatComponent`: streamed deltas build the reply; errors drop the empty bubble; the quota counter updates; an
