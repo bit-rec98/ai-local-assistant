@@ -1,0 +1,56 @@
+# Dependabot version updates: monthly, grouped, into development, so CI checks every update
+# before it reaches main. Security updates (when enabled in the repo settings) are separate and
+# arrive as soon as an advisory is published.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /src/backend
+    target-branch: development
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build(backend)
+    groups:
+      # One PR for all minor and patch updates; major versions get their own PRs.
+      backend-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /src/frontend
+    target-branch: development
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build(frontend)
+    groups:
+      # Angular packages must move together (and with a TypeScript version they support).
+      angular:
+        patterns: ['@angular/*', '@angular-devkit/*', 'typescript', 'zone.js']
+        update-types: [minor, patch]
+      frontend-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Angular major upgrades need `ng update`, which also migrates code; do them by hand,
+      # one major version at a time. Security fixes are not affected by this rule.
+      - dependency-name: '@angular/*'
+        update-types: [version-update:semver-major]
+      - dependency-name: '@angular-devkit/*'
+        update-types: [version-update:semver-major]
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      - dependency-name: zone.js
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: development
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']

@@ -79,6 +79,16 @@ including injection attempts.
 The three jobs run in parallel, and a newer push cancels a run still in progress. The README badge shows the status
 of `development`.
 
+## Dependency updates
+
+`.github/dependabot.yml` opens update PRs once a month for the backend, the frontend and the GitHub Actions used by
+CI. They target `development`, so CI checks each one like any other PR. Minor and patch updates are grouped into one
+PR per app, and Angular packages always move together. Angular major versions are skipped: they need `ng update`,
+which also migrates code, so they are done by hand one major at a time.
+
+Security alerts and security update PRs are a repository setting (**Settings → Advanced Security → Dependabot**)
+and do not depend on this file.
+
 ## Git workflow
 
 - `main`: deployed; `development`: integration branch; short-lived feature branches (`feat/…`, `fix/…`,
