@@ -17,6 +17,6 @@ export const SITE_LINKS = {
 
 export const CONTACT_LINKS: SiteLink[] = [
   { label: 'GitHub', url: 'https://github.com/bit-rec98', description: 'Profile and other projects' },
-  { label: 'LinkedIn', url: '', description: 'Professional profile' },
-  { label: 'Portfolio', url: '', description: 'More of my work' },
+  { label: 'LinkedIn', url: 'https://www.linkedin.com/in/recabarren-cristian/', description: 'Professional profile' },
+  { label: 'Portfolio', url: 'https://dotcristian.netlify.app/', description: 'More of my work' },
 ].filter((link) => link.url);
