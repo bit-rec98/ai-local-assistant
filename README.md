@@ -1,5 +1,7 @@
 # AI Assistant
 
+[![CI](https://github.com/bit-rec98/ai-local-assistant/actions/workflows/ci.yml/badge.svg?branch=development)](https://github.com/bit-rec98/ai-local-assistant/actions/workflows/ci.yml)
+
 A full-stack chat assistant: sign in with Google or email, ask anything, and watch the answer stream in as the model
 writes it. Built as a portfolio project to show an end-to-end, secure, free-to-host LLM integration.
 

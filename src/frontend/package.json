@@ -6,7 +6,8 @@
     "start": "node scripts/set-env.ts development && ng serve",
     "build": "node scripts/set-env.ts production && ng build",
     "watch": "node scripts/set-env.ts development && ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "test:ci": "ng test --watch=false --browsers=ChromeHeadlessCI"
   },
   "private": true,
   "dependencies": {
