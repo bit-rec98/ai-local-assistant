@@ -68,11 +68,12 @@ falls back to the next configured model. See [Backend → LLM provider layer](ba
 │   │   │   ├── config.ts         Environment variables and provider presets
 │   │   │   ├── types.ts          Shared types
 │   │   │   └── list-models.ts    `npm run models`: lists models an API key can use
-│   │   ├── supabase/migrations/  SQL for the quota table and function
+│   │   ├── supabase/migrations/  SQL: quota table and function; chat history tables and RLS
+│   │   ├── supabase/tests/       Database tests: RLS, grants and limits on a throwaway Postgres
 │   │   └── test/                 node:test suites (API, auth, quotas, CORS, fallback)
 │   └── frontend/                 Angular 18 app
 │       ├── src/app/
-│       │   ├── core/services/    AuthService + guards, ChatService (streaming client)
+│       │   ├── core/services/    AuthService + guards, ChatService (streaming client), ChatHistoryService
 │       │   ├── pages/            home, chat, login, register, reset-password, about, contact
 │       │   └── layout/           header (navigation, account) and footer
 │       ├── scripts/set-env.ts    Generates environment files from build variables

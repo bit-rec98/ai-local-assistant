@@ -9,6 +9,25 @@ export interface ChatMessage {
   content: string;
 }
 
+/** Must match the API's request limits (src/backend/src/validation.ts). */
+export const CONTEXT_LIMITS = { maxMessages: 40, maxChars: 32000 } as const;
+
+/**
+ * The most recent messages that fit the API's limits. Long saved conversations can be continued:
+ * older messages are left out of the context sent to the model (they stay in the history).
+ */
+export function contextWindow(messages: ChatMessage[], limits = CONTEXT_LIMITS): ChatMessage[] {
+  const window: ChatMessage[] = [];
+  let chars = 0;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i]!;
+    if (window.length >= limits.maxMessages || chars + message.content.length > limits.maxChars) break;
+    window.unshift(message);
+    chars += message.content.length;
+  }
+  return window;
+}
+
 export interface StreamResult {
   /** Messages left today for this user, if the server reported it. */
   remaining: number | null;
@@ -42,7 +61,7 @@ export class ChatService {
       res = await fetch(this.endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ messages }),
+        body: JSON.stringify({ messages: contextWindow(messages) }),
         signal,
       });
     } catch (err) {

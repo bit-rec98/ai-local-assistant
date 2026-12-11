@@ -1,6 +1,18 @@
+<div class="layout">
+  <app-chat-sidebar
+    class="history"
+    [conversations]="history.conversations()"
+    [activeId]="conversationId()"
+    (open)="select($event)"
+    (remove)="remove($event)"
+    (newChat)="newChat()"
+  />
+
 <section class="chat">
   <div class="messages" #scroller aria-live="polite" (click)="onMessagesClick($event)">
-    @if (messages().length === 0) {
+    @if (loadingConversation()) {
+      <p class="empty">Loading conversation…</p>
+    } @else if (messages().length === 0) {
       <p class="empty">Ask me anything to get started.</p>
     }
     @for (msg of messages(); track $index) {
@@ -21,6 +33,9 @@
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
   }
+  @if (saveError()) {
+    <p class="notice" role="status">{{ saveError() }}</p>
+  }
   @if (remaining() !== null) {
     <p class="quota">{{ remaining() }} {{ remaining() === 1 ? 'message' : 'messages' }} left today</p>
   }
@@ -31,6 +46,7 @@
       [(ngModel)]="draft"
       (keydown)="onKeydown($event)"
       rows="2"
+      [disabled]="loadingConversation()"
       maxlength="8000"
       placeholder="Type a message… (Enter to send, Shift+Enter for a new line)"
       aria-label="Message"
@@ -41,9 +57,10 @@
       } @else {
         <button type="submit" [disabled]="!draft.trim()">Send</button>
       }
-      <button type="button" class="secondary" (click)="clear()" [disabled]="messages().length === 0">
+      <button type="button" class="secondary new" (click)="newChat()" [disabled]="messages().length === 0">
         New chat
       </button>
     </div>
   </form>
 </section>
+</div>
