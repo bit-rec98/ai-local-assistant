@@ -15,7 +15,7 @@ describe('titleFrom', () => {
   it('shortens long titles on a word boundary', () => {
     const title = titleFrom('Explain the difference between processes and threads in modern operating systems please');
     expect(title.length).toBeLessThanOrEqual(60);
-    expect(title.endsWith('…')).toBeTrue();
+    expect(title.endsWith('…')).toBe(true);
     expect(title).toBe('Explain the difference between processes and threads in…');
   });
 });
@@ -51,14 +51,14 @@ describe('ChatHistoryService.rename', () => {
   });
 
   it('rejects empty and over-long titles without calling the database', async () => {
-    await expectAsync(service.rename('a', '   ')).toBeRejectedWithError(/empty/);
-    await expectAsync(service.rename('a', 'x'.repeat(121))).toBeRejectedWithError(/120/);
+    await expect(service.rename('a', '   ')).rejects.toThrowError(/empty/);
+    await expect(service.rename('a', 'x'.repeat(121))).rejects.toThrowError(/120/);
     expect(updates).toEqual([]);
   });
 
   it('keeps the old title when the database refuses', async () => {
     error = { message: 'permission denied' };
-    await expectAsync(service.rename('a', 'New')).toBeRejectedWithError('Could not rename this conversation.');
+    await expect(service.rename('a', 'New')).rejects.toThrowError('Could not rename this conversation.');
     expect(service.conversations()[0]!.title).toBe('Old');
   });
 });

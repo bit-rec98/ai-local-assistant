@@ -54,9 +54,10 @@ describe('renderMarkdown', () => {
     for (const [name, payload] of attacks) {
       it(`strips ${name}`, () => {
         const el = render(payload);
-        expect(el.querySelector('script, img, iframe, style, form, svg, [onclick], [onerror], [onload], [style]'))
-          .withContext(el.innerHTML)
-          .toBeNull();
+        expect(
+          el.querySelector('script, img, iframe, style, form, svg, [onclick], [onerror], [onload], [style]'),
+          el.innerHTML,
+        ).toBeNull();
         for (const a of Array.from(el.querySelectorAll('a'))) {
           expect(a.getAttribute('href') ?? '').not.toMatch(/^javascript:/i);
         }

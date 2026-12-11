@@ -32,7 +32,7 @@ export class AboutComponent {
   ];
 
   protected readonly stack = [
-    { layer: 'Frontend', tech: 'Angular 18 (standalone components, signals), hosted on Netlify' },
+    { layer: 'Frontend', tech: 'Angular 22 (standalone components, signals), hosted on Netlify' },
     { layer: 'API', tech: 'Node.js 22 + Express 5 in strict TypeScript, hosted on Render' },
     { layer: 'Model', tech: 'Google Gemini through its OpenAI-compatible endpoint' },
     { layer: 'Auth & data', tech: 'Supabase Auth and Postgres with Row Level Security' },

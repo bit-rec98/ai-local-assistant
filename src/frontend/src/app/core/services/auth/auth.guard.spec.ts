@@ -27,7 +27,7 @@ describe('auth guards', () => {
 
   it('lets signed-in users into the chat', async () => {
     user.set({ id: 'u1' });
-    expect(await run(authGuard)).toBeTrue();
+    expect(await run(authGuard)).toBe(true);
   });
 
   it('sends signed-in users away from the login page', async () => {

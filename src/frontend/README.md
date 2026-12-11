@@ -1,6 +1,6 @@
 # Frontend
 
-The Angular 18 app of [AI Assistant](../../README.md): chat with streaming Markdown answers, saved conversations, and
+The Angular 22 app of [AI Assistant](../../README.md): chat with streaming Markdown answers, saved conversations, and
 Supabase sign-in (email or Google). Standalone components, signals, and lazy-loaded pages.
 
 ## Run
@@ -21,8 +21,8 @@ because everything in the frontend bundle is public.
 | --- | --- |
 | `npm start` | Generate the dev environment and run `ng serve` |
 | `npm run build` | Generate the production environment and build to `dist/frontend/browser` |
-| `npm run test:ci` | Unit tests once in headless Chrome, as CI runs them |
-| `npx ng test` | Unit tests in watch mode (set `CHROME_BIN` if Chrome is not found) |
+| `npm run test:ci` | Unit tests once (Vitest with jsdom, no browser needed), as CI runs them |
+| `npm test` | Unit tests in watch mode |
 
 ## Where things are
 

@@ -43,8 +43,7 @@ describe('ChatSidebarComponent renaming', () => {
     return { fixture, el, input, renamed };
   }
 
-  const press = (input: HTMLInputElement, key: string) =>
-    input.dispatchEvent(new KeyboardEvent('keydown', { key }));
+  const press = (input: HTMLInputElement, key: string) => input.dispatchEvent(new KeyboardEvent('keydown', { key }));
 
   it('edits the title in place and emits it on Enter', () => {
     const { fixture, el, input, renamed } = setup();
@@ -68,12 +67,16 @@ describe('ChatSidebarComponent renaming', () => {
   });
 
   it('does not emit on Escape, or for an empty or unchanged title', () => {
-    for (const [value, key] of [['Changed', 'Escape'], ['   ', 'Enter'], ['Old title', 'Enter']]) {
+    for (const [value, key] of [
+      ['Changed', 'Escape'],
+      ['   ', 'Enter'],
+      ['Old title', 'Enter'],
+    ]) {
       const { fixture, input, renamed } = setup();
       input.value = value!;
       press(input, key!);
       fixture.detectChanges();
-      expect(renamed).withContext(`${key} with "${value}"`).toEqual([]);
+      expect(renamed, `${key} with "${value}"`).toEqual([]);
     }
   });
 });
