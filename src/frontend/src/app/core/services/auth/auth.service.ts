@@ -56,6 +56,15 @@ export class AuthService {
     });
   }
 
+  /**
+   * The Supabase client, signed in as the current user, for data the browser reads and writes
+   * directly (chat history). Row Level Security limits it to the user's own rows. Null when
+   * Supabase is not configured.
+   */
+  get db(): SupabaseClient | null {
+    return this.client;
+  }
+
   /** A fresh access token for API calls (supabase-js refreshes it when needed). */
   async accessToken(): Promise<string | null> {
     if (!this.client) return null;
