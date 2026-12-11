@@ -8,7 +8,7 @@ describe('ContactComponent', () => {
     fixture.detectChanges();
     const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a'));
 
-    expect(CONTACT_LINKS.every((l) => l.url)).toBeTrue();
+    expect(CONTACT_LINKS.every((l) => l.url)).toBe(true);
     expect(links.length).toBe(CONTACT_LINKS.length + 1); // + the GitHub issues link
     for (const a of links) {
       expect(a.getAttribute('href')).toMatch(/^https:\/\//);

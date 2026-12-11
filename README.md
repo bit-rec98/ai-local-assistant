@@ -36,8 +36,8 @@ More detail in [docs/architecture.md](docs/architecture.md).
 
 ## Tech stack
 
-Angular 18 · TypeScript · Node.js 22 · Express 5 · Supabase (Auth, Postgres) · `jose` · Google Gemini API ·
-Server-Sent Events · `node:test` · Jasmine/Karma · Netlify · Render
+Angular 22 · TypeScript · Node.js 22 · Express 5 · Supabase (Auth, Postgres) · `jose` · Google Gemini API ·
+Server-Sent Events · `node:test` · Vitest · Netlify · Render
 
 ## Quick start
 

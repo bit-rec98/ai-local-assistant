@@ -1,6 +1,6 @@
 # Frontend
 
-An Angular 18 single-page app (`src/frontend`) built with standalone components, signals and the new control flow
+An Angular 22 single-page app (`src/frontend`) built with standalone components, signals and the built-in control flow
 (`@if`, `@for`). It is a static site: Netlify (or Vercel) serves the build output, and all dynamic work happens in
 the browser, the API, or Supabase.
 
@@ -126,7 +126,7 @@ The generated files (`environment.development.ts`, `environment.prod.ts`) are gi
 
 ## Tests
 
-Jasmine + Karma (`npx ng test --watch=false`):
+Vitest with jsdom (`npm run test:ci`):
 
 - `AppComponent`: renders with navigation.
 - `ChatComponent` with an in-memory history: saving question and answer, save failures, reopening and continuing

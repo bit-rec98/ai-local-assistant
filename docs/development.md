@@ -37,8 +37,8 @@ For Supabase redirects to work locally, `http://localhost:4200/**` must be in th
 | backend | `npm run models` | List the models the LLM API key can use, marking the configured ones |
 | frontend | `npm start` | Generate the dev environment and start `ng serve` |
 | frontend | `npm run build` | Generate the production environment and build to `dist/frontend/browser` |
-| frontend | `npx ng test --watch=false` | Unit tests (needs Chrome; set `CHROME_BIN` if it is not found) |
-| frontend | `npm run test:ci` | Unit tests once in headless Chrome, as CI runs them |
+| frontend | `npm test` | Unit tests in watch mode (Vitest) |
+| frontend | `npm run test:ci` | Unit tests once, as CI runs them (Vitest with jsdom, no browser needed) |
 | repo root | `src/backend/supabase/tests/run.sh` | Database tests on a throwaway Postgres (needs the PostgreSQL server binaries; set `PG_BINDIR` if not found) |
 
 ## Testing strategy
@@ -72,7 +72,7 @@ including injection attempts.
 `.github/workflows/ci.yml` runs on every pull request and push to `development` and `main`:
 
 - **Backend:** `npm ci`, `npm run typecheck`, `npm test`, `npm run build`.
-- **Frontend:** `npm ci`, `npm run test:ci` (headless Chrome), and a production build with placeholder settings.
+- **Frontend:** `npm ci`, `npm run test:ci` (Vitest), and a production build with placeholder settings.
 - **Database:** `src/backend/supabase/tests/run.sh` with the PostgreSQL that GitHub's Ubuntu runners include: all
   migrations applied twice, then the RLS, grant and limit checks.
 

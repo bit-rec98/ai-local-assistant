@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { signal } from '@angular/core';
@@ -12,7 +13,7 @@ class FakeHistory {
   failCreate = false;
   private next = 1;
 
-  refresh = jasmine.createSpy('refresh').and.resolveTo();
+  refresh = vi.fn<() => Promise<void>>().mockName('refresh').mockResolvedValue(undefined);
   async create(_first: string): Promise<string> {
     if (this.failCreate) throw new Error('database is down');
     const id = `conv-${this.next++}`;
@@ -31,11 +32,11 @@ class FakeHistory {
 }
 
 describe('ChatComponent', () => {
-  let stream: jasmine.Spy;
+  let stream: Mock;
   let history: FakeHistory;
 
   beforeEach(async () => {
-    stream = jasmine.createSpy('stream');
+    stream = vi.fn().mockName('stream');
     history = new FakeHistory();
     await TestBed.configureTestingModule({
       imports: [ChatComponent],
@@ -54,7 +55,7 @@ describe('ChatComponent', () => {
   }
 
   const replyWith = (...deltas: string[]) =>
-    stream.and.callFake(async (_msgs: unknown, onDelta: (t: string) => void) => {
+    stream.mockImplementation(async (_msgs: unknown, onDelta: (t: string) => void) => {
       deltas.forEach(onDelta);
       return { remaining: 7 };
     });
@@ -69,7 +70,7 @@ describe('ChatComponent', () => {
       { role: 'user', content: 'hi' },
       { role: 'assistant', content: 'Hello there' },
     ]);
-    expect(component.loading()).toBeFalse();
+    expect(component.loading()).toBe(false);
     expect(component.remaining()).toBe(7);
   });
 
@@ -100,7 +101,7 @@ describe('ChatComponent', () => {
   });
 
   it('does not save an answer when the request fails', async () => {
-    stream.and.rejectWith(new Error('boom'));
+    stream.mockRejectedValue(new Error('boom'));
     const component = create();
     component.draft = 'hi';
     await component.send();
@@ -111,7 +112,7 @@ describe('ChatComponent', () => {
   });
 
   it('does not show an error when the session expired (user is redirected to sign in)', async () => {
-    stream.and.rejectWith(new SessionExpiredError('expired'));
+    stream.mockRejectedValue(new SessionExpiredError('expired'));
     const component = create();
     component.draft = 'hi';
     await component.send();
@@ -134,7 +135,7 @@ describe('ChatComponent', () => {
     replyWith('more');
     component.draft = 'second';
     await component.send();
-    expect(stream.calls.mostRecent().args[0]).toEqual([
+    expect(stream.mock.lastCall![0]).toEqual([
       { role: 'user', content: 'first' },
       { role: 'assistant', content: 'answer' },
       { role: 'user', content: 'second' },

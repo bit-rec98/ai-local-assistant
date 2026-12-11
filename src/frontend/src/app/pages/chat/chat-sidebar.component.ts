@@ -8,6 +8,7 @@ import {
   output,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   MAX_CUSTOM_TITLE_LENGTH,
@@ -22,7 +23,6 @@ export interface RenameRequest {
 /** List of saved conversations. Purely presentational: the chat page handles every action. */
 @Component({
   selector: 'app-chat-sidebar',
-  standalone: true,
   template: `
     <nav class="sidebar" aria-label="Saved conversations">
       <button type="button" class="new-chat" (click)="newChat.emit()">
@@ -78,6 +78,7 @@ export interface RenameRequest {
       </ul>
     </nav>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     .sidebar {
       display: flex;
