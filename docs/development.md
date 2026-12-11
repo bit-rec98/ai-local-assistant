@@ -44,7 +44,7 @@ For Supabase redirects to work locally, `http://localhost:4200/**` must be in th
 The tests focus on behavior that would be expensive to discover in production: security checks, failure handling,
 and the streaming protocol.
 
-**Backend** (`src/backend/test`, 28 tests, no network or real keys needed):
+**Backend** (`src/backend/test`, no network or real keys needed):
 
 - **API**: streaming relay, system prompt injection, payload validation, error-status mapping, CORS allow/deny
   and preflight.
@@ -59,7 +59,8 @@ and the streaming protocol.
 Fakes are injected through `createApp(config, { fetchImpl, verifyToken, quotaStore })` instead of mocking modules,
 so tests exercise the real HTTP stack on an ephemeral port.
 
-**Frontend** (9 tests): chat streaming state, error handling, quota display, and route guards.
+**Frontend**: chat streaming state, error handling, quota display, route guards, and Markdown rendering
+including injection attempts.
 
 ## Git workflow
 

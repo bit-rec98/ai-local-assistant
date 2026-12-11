@@ -7,7 +7,8 @@ writes it. Built as a portfolio project to show an end-to-end, secure, free-to-h
 
 ## Highlights
 
-- **Streaming answers** from Google Gemini, relayed token by token through an Express API over Server-Sent Events.
+- **Streaming answers** from Google Gemini, relayed token by token through an Express API over Server-Sent Events,
+  rendered as Markdown with syntax-highlighted, copyable code blocks (sanitized against injected HTML).
 - **Provider-agnostic**: one OpenAI-compatible client for Gemini or Groq, with automatic retry and model fallback
   when a free-tier model is overloaded or out of quota.
 - **Sign-in with Supabase Auth**: email + password (with email confirmation) or Google; the API verifies JWTs
@@ -15,8 +16,8 @@ writes it. Built as a portfolio project to show an end-to-end, secure, free-to-h
 - **Built to stay public**: per-user and global daily quotas enforced atomically in Postgres, rate limiting, CORS
   allow-list, input limits, and auth that fails closed when misconfigured.
 - **Free to run**: Netlify (frontend), Render (API), Supabase (auth + database), Gemini free tier.
-- **Tested**: strict TypeScript across both apps; 28 backend tests (including real JWT signature checks) and
-  9 frontend tests.
+- **Tested in CI**: strict TypeScript across both apps; backend tests sign and verify real JWTs, frontend tests
+  feed injection payloads to the Markdown renderer; every pull request runs them on GitHub Actions.
 
 ## Architecture
 

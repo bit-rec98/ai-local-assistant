@@ -55,8 +55,24 @@ UX details:
 - An empty assistant bubble is removed if the request fails or is cancelled.
 - Server messages (quota reached, model busy, server waking up) are shown as-is, because the API writes them for
   end users.
-- Answers are rendered as plain text with `white-space: pre-wrap`. No HTML from the model is ever interpreted,
-  which rules out injecting markup through a prompt.
+- Your own messages are shown as plain text. Assistant answers are rendered as Markdown (see below).
+
+## Markdown answers
+
+Assistant answers are rendered as Markdown by a pure `markdown` pipe (`pages/chat/markdown.pipe.ts`):
+
+1. **`marked`** converts GitHub-flavored Markdown to HTML: headings, lists, tables, quotes, inline code, and line
+   breaks as typed.
+2. **Code blocks** get syntax highlighting from **highlight.js** (core build with 10 common languages: bash, CSS,
+   Java, JavaScript, JSON, Python, SQL, TypeScript, HTML/XML, YAML), a language label and a **Copy** button.
+3. **DOMPurify** sanitizes the result with an allow-list of formatting tags. Model output is treated as untrusted:
+   scripts, event handlers, styles, forms, iframes, SVG and **images** are removed (an image URL would let a crafted
+   prompt make the browser load third-party resources such as tracking pixels), and `javascript:` links are
+   dropped. Links open in a new tab with `rel="noopener noreferrer nofollow"`.
+
+Because the pipe is pure, only the message that is currently streaming is re-rendered on each update. Copy buttons
+are plain HTML, so the chat handles their clicks with one delegated listener. The libraries are only in the
+lazy-loaded chat bundle. Ten tests in `markdown.spec.ts` cover formatting and the injection attempts above.
 
 ## Authentication in the UI
 
@@ -90,6 +106,8 @@ The generated files (`environment.development.ts`, `environment.prod.ts`) are gi
 Jasmine + Karma (`npx ng test --watch=false`):
 
 - `AppComponent`: renders with navigation.
+- `renderMarkdown`: formatting, highlighting, link attributes, and stripping of 10 injection payloads
+  (scripts, handlers, images, `javascript:` links, iframes, styles, forms, SVG).
 - `ChatComponent`: streamed deltas build the reply; errors drop the empty bubble; the quota counter updates; an
   expired session shows no error, because the user is being redirected.
 - Guards: signed-out users are redirected with a return URL; signed-in users pass; guests-only pages redirect.

@@ -28,5 +28,5 @@ Live demo: https://ai-webassistant.netlify.app
   locally against the project's public keys.
 - **Abuse protection for a public demo**: sign-in requirement, per-user and global daily quotas enforced atomically
   in Postgres, per-IP rate limiting, CORS allow-list, input limits; fails closed when misconfigured.
-- **Production habits on a small codebase**: strict TypeScript, 28 backend and 9 frontend automated tests,
-  conventional commits, deploy-from-branch hosting, and operational logging designed for debugging.
+- **Production habits on a small codebase**: strict TypeScript, automated backend and frontend tests run in
+  CI on every pull request, conventional commits, deploy-from-branch hosting, and operational logging designed for debugging.
