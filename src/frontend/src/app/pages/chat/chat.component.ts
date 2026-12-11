@@ -11,11 +11,10 @@ import { ChatHistoryService } from '../../core/services/history/chat-history.ser
 const CONVERSATION_PARAM = 'c';
 
 @Component({
-  selector: 'app-chat',
-  standalone: true,
-  imports: [FormsModule, MarkdownPipe, ChatSidebarComponent],
-  templateUrl: './chat.component.html',
-  styleUrl: './chat.component.scss',
+    selector: 'app-chat',
+    imports: [FormsModule, MarkdownPipe, ChatSidebarComponent],
+    templateUrl: './chat.component.html',
+    styleUrl: './chat.component.scss'
 })
 export class ChatComponent implements OnDestroy {
   @ViewChild('scroller') private scroller?: ElementRef<HTMLElement>;

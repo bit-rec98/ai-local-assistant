@@ -6,10 +6,9 @@ import { AuthService } from '../../core/services/auth/auth.service';
 export const MIN_PASSWORD_LENGTH = 8;
 
 @Component({
-  selector: 'app-register',
-  standalone: true,
-  imports: [FormsModule, RouterLink],
-  templateUrl: './register.component.html',
+    selector: 'app-register',
+    imports: [FormsModule, RouterLink],
+    templateUrl: './register.component.html'
 })
 export class RegisterComponent {
   protected readonly auth = inject(AuthService);

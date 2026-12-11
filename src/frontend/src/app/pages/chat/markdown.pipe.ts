@@ -7,7 +7,7 @@ import { renderMarkdown } from './markdown';
  * re-rendered. The HTML is already sanitized by DOMPurify (see markdown.ts), which is why it is safe
  * to bypass Angular's own sanitizer here; Angular's sanitizer would also strip the copy buttons.
  */
-@Pipe({ name: 'markdown', standalone: true })
+@Pipe({ name: 'markdown' })
 export class MarkdownPipe implements PipeTransform {
   private readonly sanitizer = inject(DomSanitizer);
 

@@ -6,10 +6,9 @@ import { MIN_PASSWORD_LENGTH } from '../register/register.component';
 
 /** Opened from the password-reset email; Supabase signs the user in via the link first. */
 @Component({
-  selector: 'app-reset-password',
-  standalone: true,
-  imports: [FormsModule, RouterLink],
-  templateUrl: './reset-password.component.html',
+    selector: 'app-reset-password',
+    imports: [FormsModule, RouterLink],
+    templateUrl: './reset-password.component.html'
 })
 export class ResetPasswordComponent {
   protected readonly auth = inject(AuthService);
