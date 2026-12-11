@@ -21,7 +21,8 @@ writes it. Built as a portfolio project to show an end-to-end, secure, free-to-h
   allow-list, input limits, and auth that fails closed when misconfigured.
 - **Free to run**: Netlify (frontend), Render (API), Supabase (auth + database), Gemini free tier.
 - **Tested in CI**: strict TypeScript across both apps; backend tests sign and verify real JWTs, frontend tests
-  feed injection payloads to the Markdown renderer; every pull request runs them on GitHub Actions.
+  feed injection payloads to the Markdown renderer, database tests attack the Row Level Security as a second user;
+  every pull request runs them on GitHub Actions.
 
 ## Architecture
 
