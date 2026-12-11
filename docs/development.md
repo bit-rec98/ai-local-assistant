@@ -38,6 +38,7 @@ For Supabase redirects to work locally, `http://localhost:4200/**` must be in th
 | frontend | `npm start` | Generate the dev environment and start `ng serve` |
 | frontend | `npm run build` | Generate the production environment and build to `dist/frontend/browser` |
 | frontend | `npx ng test --watch=false` | Unit tests (needs Chrome; set `CHROME_BIN` if it is not found) |
+| frontend | `npm run test:ci` | Unit tests once in headless Chrome, as CI runs them |
 
 ## Testing strategy
 
@@ -60,6 +61,16 @@ Fakes are injected through `createApp(config, { fetchImpl, verifyToken, quotaSto
 so tests exercise the real HTTP stack on an ephemeral port.
 
 **Frontend** (9 tests): chat streaming state, error handling, quota display, and route guards.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and push to `development` and `main`:
+
+- **Backend:** `npm ci`, `npm run typecheck`, `npm test`, `npm run build`.
+- **Frontend:** `npm ci`, `npm run test:ci` (headless Chrome), and a production build with placeholder settings.
+
+The two jobs run in parallel, and a newer push cancels a run still in progress. The README badge shows the status
+of `development`.
 
 ## Git workflow
 
