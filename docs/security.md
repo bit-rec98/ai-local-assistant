@@ -16,7 +16,8 @@ nothing relies on hiding how it works.
 | Request floods | 20 requests/minute per IP on `/api/chat`; body limited to 100 kB; conversation size limits |
 | Other websites using visitors' browsers | CORS allow-list with explicit 403 for unknown origins; `cors` re-checks the list as defense in depth |
 | Prompt-injected system instructions | Clients cannot send `system` messages; the server adds its own system prompt |
-| HTML/script injection through model output | Answers are rendered as plain text; no `innerHTML` |
+| HTML/script injection through model output | Markdown is converted, then sanitized by DOMPurify with a tag allow-list: no scripts, event handlers, styles, forms, iframes, SVG or images; `javascript:` links removed (covered by tests) |
+| Prompt-crafted tracking pixels | Images are not rendered at all, so answers cannot make the browser fetch third-party URLs |
 | Open redirect after sign-in | The `redirect` parameter is accepted only as a same-site path |
 | LLM API key exposure | Key exists only on the backend (Render env var); the browser never sees it |
 | Supabase secret key exposure | Backend-only; the frontend build refuses to bundle a secret key |
@@ -53,4 +54,4 @@ nothing relies on hiding how it works.
 - **Free-tier provider terms**: on Gemini's free tier, Google may use prompts to improve its products. Users are
   told answers may be inaccurate, but should not send sensitive data.
 - **Sessions in `localStorage`** (supabase-js default): readable by any script on the page. Acceptable here because
-  the app renders no untrusted HTML and loads no third-party scripts.
+  model output is sanitized before rendering and the app loads no third-party scripts.

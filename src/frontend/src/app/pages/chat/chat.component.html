@@ -1,12 +1,19 @@
 <section class="chat">
-  <div class="messages" #scroller aria-live="polite">
+  <div class="messages" #scroller aria-live="polite" (click)="onMessagesClick($event)">
     @if (messages().length === 0) {
       <p class="empty">Ask me anything to get started.</p>
     }
     @for (msg of messages(); track $index) {
       <div class="message" [class.user]="msg.role === 'user'">
         <span class="role">{{ msg.role === 'user' ? 'You' : 'Assistant' }}</span>
-        <p class="content">{{ msg.content }}@if (loading() && $last && msg.role === 'assistant') {<span class="cursor">▍</span>}</p>
+        @if (msg.role === 'user') {
+          <p class="content">{{ msg.content }}</p>
+        } @else {
+          <div class="content markdown" [innerHTML]="msg.content | markdown"></div>
+          @if (loading() && $last) {
+            <span class="cursor" aria-hidden="true">▍</span>
+          }
+        }
       </div>
     }
   </div>
