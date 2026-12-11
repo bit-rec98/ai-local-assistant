@@ -9,6 +9,8 @@ writes it. Built as a portfolio project to show an end-to-end, secure, free-to-h
 
 - **Streaming answers** from Google Gemini, relayed token by token through an Express API over Server-Sent Events,
   rendered as Markdown with syntax-highlighted, copyable code blocks (sanitized against injected HTML).
+- **Saved conversations**: a sidebar to reopen, continue or delete past chats, stored in Postgres and isolated per
+  user by Row Level Security (tested against a real database).
 - **Provider-agnostic**: one OpenAI-compatible client for Gemini or Groq, with automatic retry and model fallback
   when a free-tier model is overloaded or out of quota.
 - **Sign-in with Supabase Auth**: email + password (with email confirmation) or Google; the API verifies JWTs
@@ -37,7 +39,7 @@ Server-Sent Events · `node:test` · Jasmine/Karma · Netlify · Render
 ## Quick start
 
 Requirements: Node.js 22.18+, a [Gemini API key](https://aistudio.google.com/apikey), and a Supabase project with
-the [quota migration](src/backend/supabase/migrations/20261207000000_daily_chat_quota.sql) applied.
+the [SQL migrations](src/backend/supabase/migrations) applied (daily quotas and chat history).
 
 ```bash
 # Backend → http://localhost:3000

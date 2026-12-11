@@ -59,7 +59,10 @@ and the streaming protocol.
 Fakes are injected through `createApp(config, { fetchImpl, verifyToken, quotaStore })` instead of mocking modules,
 so tests exercise the real HTTP stack on an ephemeral port.
 
-**Frontend**: chat streaming state, error handling, quota display, route guards, and Markdown rendering
+**Database** (`src/backend/supabase/tests/run.sh`, needs the PostgreSQL server binaries): Row Level Security,
+grants, limits and triggers of the migrations, as two users and as `anon`. See [security](security.md#database-tests).
+
+**Frontend**: chat streaming state, saved conversations, error handling, quota display, route guards, and Markdown rendering
 including injection attempts.
 
 ## Git workflow

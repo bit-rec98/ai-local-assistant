@@ -12,9 +12,10 @@ src/app/
 ├── core/services/
 │   ├── auth/auth.service.ts   Supabase client, session signal, sign-in/up/out, password reset
 │   ├── auth/auth.guard.ts     authGuard (/chat) and guestGuard (/login, /register)
-│   └── chat/chat.service.ts   Streaming client for POST /api/chat
+│   ├── chat/chat.service.ts   Streaming client for POST /api/chat
+│   └── history/               Saved conversations (Supabase tables, read and written by the browser)
 ├── pages/
-│   ├── chat/                  Chat UI
+│   ├── chat/                  Chat UI, history sidebar, Markdown rendering
 │   ├── login/ register/       Email + Google sign-in, account creation
 │   ├── reset-password/        New password after the reset email
 │   └── home/ about/ contact/  Static pages
@@ -28,7 +29,7 @@ Every page is lazy-loaded, so the chat code is only downloaded when the user ope
 | Route | Access | Purpose |
 | --- | --- | --- |
 | `/` | Public | Introduction; buttons to create an account or sign in, or to continue chatting |
-| `/chat` | Signed in | The chat |
+| `/chat` | Signed in | A new chat; `/chat?c=<id>` opens a saved conversation |
 | `/login` | Signed out | Email + password, "Continue with Google", "Forgot password?" |
 | `/register` | Signed out | Account creation with password confirmation (min. 8 characters) |
 | `/reset-password` | Via email link | Choose a new password |
@@ -56,6 +57,24 @@ UX details:
 - Server messages (quota reached, model busy, server waking up) are shown as-is, because the API writes them for
   end users.
 - Your own messages are shown as plain text. Assistant answers are rendered as Markdown (see below).
+
+## Saved conversations
+
+Conversations are stored in two Supabase tables, `conversations` and `messages`
+([migration](../src/backend/supabase/migrations/20261211000000_chat_history.sql)). Unlike quotas, the browser reads
+and writes them **directly** with the user's own session (`ChatHistoryService`): the backend is not involved, and the
+database decides what each user may touch.
+
+- **Saving**: the first message creates the conversation, titled after that message, and the URL changes to
+  `/chat?c=<id>` without reloading the page. The question is saved while the answer streams; the answer is saved
+  when it finishes. A stopped answer keeps its visible part; a failed one is not saved.
+- **Failures don't block chatting**: if saving fails, a notice says so and the conversation continues.
+- **Reopening**: the sidebar lists the 100 most recent conversations. Switching conversations ignores late
+  responses for the previous one. A deleted or foreign id shows "not found".
+- **Long conversations**: `ChatService` sends only the most recent messages that fit the API limits (40 messages,
+  32,000 characters), so a saved conversation can be continued after it outgrows them.
+
+See [security](security.md) for the access rules and how they are tested.
 
 ## Markdown answers
 
@@ -106,6 +125,9 @@ The generated files (`environment.development.ts`, `environment.prod.ts`) are gi
 Jasmine + Karma (`npx ng test --watch=false`):
 
 - `AppComponent`: renders with navigation.
+- `ChatComponent` with an in-memory history: saving question and answer, save failures, reopening and continuing
+  a conversation, unknown ids.
+- `contextWindow` (message and character limits), `titleFrom`, and the sidebar (titles shown as text, actions).
 - `renderMarkdown`: formatting, highlighting, link attributes, and stripping of 10 injection payloads
   (scripts, handlers, images, `javascript:` links, iframes, styles, forms, SVG).
 - `ChatComponent`: streamed deltas build the reply; errors drop the empty bubble; the quota counter updates; an
