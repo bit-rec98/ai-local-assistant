@@ -38,13 +38,15 @@ For Supabase redirects to work locally, `http://localhost:4200/**` must be in th
 | frontend | `npm start` | Generate the dev environment and start `ng serve` |
 | frontend | `npm run build` | Generate the production environment and build to `dist/frontend/browser` |
 | frontend | `npx ng test --watch=false` | Unit tests (needs Chrome; set `CHROME_BIN` if it is not found) |
+| frontend | `npm run test:ci` | Unit tests once in headless Chrome, as CI runs them |
+| repo root | `src/backend/supabase/tests/run.sh` | Database tests on a throwaway Postgres (needs the PostgreSQL server binaries; set `PG_BINDIR` if not found) |
 
 ## Testing strategy
 
 The tests focus on behavior that would be expensive to discover in production: security checks, failure handling,
 and the streaming protocol.
 
-**Backend** (`src/backend/test`, 28 tests, no network or real keys needed):
+**Backend** (`src/backend/test`, no network or real keys needed):
 
 - **API**: streaming relay, system prompt injection, payload validation, error-status mapping, CORS allow/deny
   and preflight.
@@ -59,7 +61,23 @@ and the streaming protocol.
 Fakes are injected through `createApp(config, { fetchImpl, verifyToken, quotaStore })` instead of mocking modules,
 so tests exercise the real HTTP stack on an ephemeral port.
 
-**Frontend** (9 tests): chat streaming state, error handling, quota display, and route guards.
+**Database** (`src/backend/supabase/tests/run.sh`, needs the PostgreSQL server binaries): Row Level Security,
+grants, limits and triggers of the migrations, as two users and as `anon`. See [security](security.md#database-tests).
+
+**Frontend**: chat streaming state, saved conversations, error handling, quota display, route guards, and Markdown rendering
+including injection attempts.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and push to `development` and `main`:
+
+- **Backend:** `npm ci`, `npm run typecheck`, `npm test`, `npm run build`.
+- **Frontend:** `npm ci`, `npm run test:ci` (headless Chrome), and a production build with placeholder settings.
+- **Database:** `src/backend/supabase/tests/run.sh` with the PostgreSQL that GitHub's Ubuntu runners include: all
+  migrations applied twice, then the RLS, grant and limit checks.
+
+The three jobs run in parallel, and a newer push cancels a run still in progress. The README badge shows the status
+of `development`.
 
 ## Git workflow
 

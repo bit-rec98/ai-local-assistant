@@ -1,0 +1,28 @@
+.contacts {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.8rem;
+
+  a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    height: 100%;
+    padding: 1rem;
+    border: 1px solid #e3e3e3;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: border-color 0.15s;
+
+    &:hover,
+    &:focus-visible {
+      border-color: #1a73e8;
+    }
+  }
+
+  span {
+    color: #555;
+    font-size: 0.9rem;
+  }
+}

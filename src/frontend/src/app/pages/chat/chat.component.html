@@ -1,18 +1,41 @@
+<div class="layout">
+  <app-chat-sidebar
+    class="history"
+    [conversations]="history.conversations()"
+    [activeId]="conversationId()"
+    (open)="select($event)"
+    (remove)="remove($event)"
+    (rename)="rename($event)"
+    (newChat)="newChat()"
+  />
+
 <section class="chat">
-  <div class="messages" #scroller aria-live="polite">
-    @if (messages().length === 0) {
+  <div class="messages" #scroller aria-live="polite" (click)="onMessagesClick($event)">
+    @if (loadingConversation()) {
+      <p class="empty">Loading conversation…</p>
+    } @else if (messages().length === 0) {
       <p class="empty">Ask me anything to get started.</p>
     }
     @for (msg of messages(); track $index) {
       <div class="message" [class.user]="msg.role === 'user'">
         <span class="role">{{ msg.role === 'user' ? 'You' : 'Assistant' }}</span>
-        <p class="content">{{ msg.content }}@if (loading() && $last && msg.role === 'assistant') {<span class="cursor">▍</span>}</p>
+        @if (msg.role === 'user') {
+          <p class="content">{{ msg.content }}</p>
+        } @else {
+          <div class="content markdown" [innerHTML]="msg.content | markdown"></div>
+          @if (loading() && $last) {
+            <span class="cursor" aria-hidden="true">▍</span>
+          }
+        }
       </div>
     }
   </div>
 
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (saveError()) {
+    <p class="notice" role="status">{{ saveError() }}</p>
   }
   @if (remaining() !== null) {
     <p class="quota">{{ remaining() }} {{ remaining() === 1 ? 'message' : 'messages' }} left today</p>
@@ -24,6 +47,7 @@
       [(ngModel)]="draft"
       (keydown)="onKeydown($event)"
       rows="2"
+      [disabled]="loadingConversation()"
       maxlength="8000"
       placeholder="Type a message… (Enter to send, Shift+Enter for a new line)"
       aria-label="Message"
@@ -34,9 +58,10 @@
       } @else {
         <button type="submit" [disabled]="!draft.trim()">Send</button>
       }
-      <button type="button" class="secondary" (click)="clear()" [disabled]="messages().length === 0">
+      <button type="button" class="secondary new" (click)="newChat()" [disabled]="messages().length === 0">
         New chat
       </button>
     </div>
   </form>
 </section>
+</div>

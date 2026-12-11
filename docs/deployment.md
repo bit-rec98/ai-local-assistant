@@ -15,9 +15,11 @@ Set them up in this order: each step needs a URL or key from the previous one.
 ## 1. Supabase
 
 1. Create a free project at https://supabase.com.
-2. **SQL Editor → New query**: paste
-   [`src/backend/supabase/migrations/20261207000000_daily_chat_quota.sql`](../src/backend/supabase/migrations/20261207000000_daily_chat_quota.sql)
-   → **Run**.
+2. **SQL Editor → New query**: paste each migration, in order, and **Run** it:
+   - [`20261207000000_daily_chat_quota.sql`](../src/backend/supabase/migrations/20261207000000_daily_chat_quota.sql): daily quotas
+   - [`20261211000000_chat_history.sql`](../src/backend/supabase/migrations/20261211000000_chat_history.sql): saved conversations
+
+   Both are safe to run again.
 3. **Project Settings → API Keys**: note the project URL, the **publishable** key (frontend) and the **secret**
    key (backend only).
 4. **Authentication → Sign In / Providers → Email**: keep **Confirm email** on.
@@ -123,6 +125,7 @@ Frontend variables are baked in at build time: after changing one, trigger a new
 | Chat answers "Sign-in is not configured on the server." | Render missing `SUPABASE_URL` / `SUPABASE_SECRET_KEY` | Set both; `/api/health` should then show `"auth":"supabase"` |
 | Every message: "Your session has expired" | Frontend and backend point to different Supabase projects | Make `SUPABASE_URL` identical on Netlify and Render |
 | "Could not check your usage limit" + `[quota]` 404 in logs | Migration not run | Run the SQL migration in Supabase |
+| "Not saved: Could not save this conversation." / sidebar stays empty | Chat history migration not run | Run `20261211000000_chat_history.sql` in Supabase |
 | Google: `redirect_uri_mismatch` | Google client redirect URI ≠ Supabase callback | Use exactly `https://<project-ref>.supabase.co/auth/v1/callback` |
 | Google: "Access blocked … verification process" | OAuth app in Testing and user is not a test user | Add the test user or publish the app |
 | After Google or email links you land on `/` or `localhost` | Frontend URL not in Supabase Redirect URLs | Add `https://<site>/**` |

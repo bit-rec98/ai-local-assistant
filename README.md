@@ -1,5 +1,7 @@
 # AI Assistant
 
+[![CI](https://github.com/bit-rec98/ai-local-assistant/actions/workflows/ci.yml/badge.svg?branch=development)](https://github.com/bit-rec98/ai-local-assistant/actions/workflows/ci.yml)
+
 A full-stack chat assistant: sign in with Google or email, ask anything, and watch the answer stream in as the model
 writes it. Built as a portfolio project to show an end-to-end, secure, free-to-host LLM integration.
 
@@ -7,7 +9,10 @@ writes it. Built as a portfolio project to show an end-to-end, secure, free-to-h
 
 ## Highlights
 
-- **Streaming answers** from Google Gemini, relayed token by token through an Express API over Server-Sent Events.
+- **Streaming answers** from Google Gemini, relayed token by token through an Express API over Server-Sent Events,
+  rendered as Markdown with syntax-highlighted, copyable code blocks (sanitized against injected HTML).
+- **Saved conversations**: a sidebar to reopen, continue or delete past chats, stored in Postgres and isolated per
+  user by Row Level Security (tested against a real database).
 - **Provider-agnostic**: one OpenAI-compatible client for Gemini or Groq, with automatic retry and model fallback
   when a free-tier model is overloaded or out of quota.
 - **Sign-in with Supabase Auth**: email + password (with email confirmation) or Google; the API verifies JWTs
@@ -15,8 +20,9 @@ writes it. Built as a portfolio project to show an end-to-end, secure, free-to-h
 - **Built to stay public**: per-user and global daily quotas enforced atomically in Postgres, rate limiting, CORS
   allow-list, input limits, and auth that fails closed when misconfigured.
 - **Free to run**: Netlify (frontend), Render (API), Supabase (auth + database), Gemini free tier.
-- **Tested**: strict TypeScript across both apps; 28 backend tests (including real JWT signature checks) and
-  9 frontend tests.
+- **Tested in CI**: strict TypeScript across both apps; backend tests sign and verify real JWTs, frontend tests
+  feed injection payloads to the Markdown renderer, database tests attack the Row Level Security as a second user;
+  every pull request runs them on GitHub Actions.
 
 ## Architecture
 
@@ -36,7 +42,7 @@ Server-Sent Events · `node:test` · Jasmine/Karma · Netlify · Render
 ## Quick start
 
 Requirements: Node.js 22.18+, a [Gemini API key](https://aistudio.google.com/apikey), and a Supabase project with
-the [quota migration](src/backend/supabase/migrations/20261207000000_daily_chat_quota.sql) applied.
+the [SQL migrations](src/backend/supabase/migrations) applied (daily quotas and chat history).
 
 ```bash
 # Backend → http://localhost:3000
