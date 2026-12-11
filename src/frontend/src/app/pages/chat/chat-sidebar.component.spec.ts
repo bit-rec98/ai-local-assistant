@@ -28,3 +28,52 @@ describe('ChatSidebarComponent', () => {
     expect(removed).toEqual(['b']);
   });
 });
+
+describe('ChatSidebarComponent renaming', () => {
+  function setup() {
+    const fixture = TestBed.createComponent(ChatSidebarComponent);
+    fixture.componentRef.setInput('conversations', [{ id: 'a', title: 'Old title', updatedAt: '' }]);
+    fixture.detectChanges();
+    const renamed: { id: string; title: string }[] = [];
+    fixture.componentInstance.rename.subscribe((r) => renamed.push(r));
+    const el: HTMLElement = fixture.nativeElement;
+    (el.querySelector('.rename') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const input = el.querySelector('input.title-input') as HTMLInputElement;
+    return { fixture, el, input, renamed };
+  }
+
+  const press = (input: HTMLInputElement, key: string) =>
+    input.dispatchEvent(new KeyboardEvent('keydown', { key }));
+
+  it('edits the title in place and emits it on Enter', () => {
+    const { fixture, el, input, renamed } = setup();
+    expect(input.value).toBe('Old title');
+
+    input.value = '  New title ';
+    press(input, 'Enter');
+    fixture.detectChanges();
+
+    expect(renamed).toEqual([{ id: 'a', title: 'New title' }]);
+    expect(el.querySelector('input.title-input')).toBeNull();
+  });
+
+  it('emits once when Enter is followed by blur', () => {
+    const { fixture, input, renamed } = setup();
+    input.value = 'New title';
+    press(input, 'Enter');
+    input.dispatchEvent(new FocusEvent('blur'));
+    fixture.detectChanges();
+    expect(renamed.length).toBe(1);
+  });
+
+  it('does not emit on Escape, or for an empty or unchanged title', () => {
+    for (const [value, key] of [['Changed', 'Escape'], ['   ', 'Enter'], ['Old title', 'Enter']]) {
+      const { fixture, input, renamed } = setup();
+      input.value = value!;
+      press(input, key!);
+      fixture.detectChanges();
+      expect(renamed).withContext(`${key} with "${value}"`).toEqual([]);
+    }
+  });
+});

@@ -9,8 +9,10 @@ export interface ConversationSummary {
   updatedAt: string;
 }
 
-/** Titles are kept short for the sidebar (the database allows up to 120 characters). */
+/** Generated titles are kept short for the sidebar. */
 const MAX_TITLE_LENGTH = 60;
+/** Titles the user types; matches the database check on conversations.title. */
+export const MAX_CUSTOM_TITLE_LENGTH = 120;
 
 /** A title from the first message: its first line, shortened on a word boundary. */
 export function titleFrom(text: string): string {
@@ -93,6 +95,19 @@ export class ChatHistoryService {
   async append(conversationId: string, role: ChatRole, content: string): Promise<void> {
     const { error } = await this.db.from('messages').insert({ conversation_id: conversationId, role, content });
     if (error) throw friendly(error, 'Could not save this message.');
+  }
+
+  /** Renames a conversation; returns the title as saved (trimmed, whitespace collapsed). */
+  async rename(conversationId: string, title: string): Promise<string> {
+    const clean = title.trim().replace(/\s+/g, ' ');
+    if (!clean) throw new Error('A title cannot be empty.');
+    if (clean.length > MAX_CUSTOM_TITLE_LENGTH) {
+      throw new Error(`Titles can be up to ${MAX_CUSTOM_TITLE_LENGTH} characters.`);
+    }
+    const { error } = await this.db.from('conversations').update({ title: clean }).eq('id', conversationId);
+    if (error) throw friendly(error, 'Could not rename this conversation.');
+    this.conversations.update((list) => list.map((c) => (c.id === conversationId ? { ...c, title: clean } : c)));
+    return clean;
   }
 
   async remove(conversationId: string): Promise<void> {
