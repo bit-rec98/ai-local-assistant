@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { SITE_LINKS } from '../../../core/site-links';
 
 @Component({
   selector: 'app-footer',
@@ -8,5 +9,5 @@ import { Component } from '@angular/core';
   styleUrl: './footer.component.scss'
 })
 export class FooterComponent {
-
+  protected readonly repository = SITE_LINKS.repository;
 }

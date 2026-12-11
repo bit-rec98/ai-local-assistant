@@ -41,3 +41,25 @@
     text-decoration: none;
   }
 }
+
+/* Phones: navigation and account area stack, and the account divider becomes horizontal. */
+@media (max-width: 600px) {
+  .navbar {
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .nav-items {
+    justify-content: center;
+    gap: 1.1rem;
+  }
+
+  .account {
+    width: 100%;
+    justify-content: center;
+    padding: 0.6rem 0 0;
+    border-left: none;
+    border-top: 1px solid #ddd;
+  }
+}

@@ -1,1 +1,57 @@
-<p>about works!</p>
+<article class="page">
+  <header>
+    <h1>About this project</h1>
+    <p class="lead">
+      AI Assistant is a portfolio project: a small chat app built end to end with the same concerns as a production
+      service, including authentication, abuse limits, failure handling, tests and documentation, while running
+      entirely on free tiers.
+    </p>
+  </header>
+
+  <section>
+    <h2>What it does</h2>
+    <div class="cards">
+      @for (feature of features; track feature.title) {
+        <div class="card">
+          <h3>{{ feature.title }}</h3>
+          <p>{{ feature.text }}</p>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section>
+    <h2>How it is built</h2>
+    <p class="flow" aria-label="Request flow">
+      <span>Browser</span><span aria-hidden="true">→</span><span>Angular app</span><span aria-hidden="true">→</span
+      ><span>Express API</span><span aria-hidden="true">→</span><span>Gemini</span>
+    </p>
+    <p>
+      The browser never sees the model's API key: the backend verifies the user's token, checks the daily quota,
+      and streams the answer back. Saved conversations go straight from the browser to Postgres, where database
+      policies decide what each user can read and write.
+    </p>
+    <dl class="stack">
+      @for (item of stack; track item.layer) {
+        <dt>{{ item.layer }}</dt>
+        <dd>{{ item.tech }}</dd>
+      }
+    </dl>
+  </section>
+
+  <section>
+    <h2>Read more</h2>
+    <p>The design, the trade-offs and the security model are written up in the repository:</p>
+    <ul class="docs">
+      @for (doc of docs; track doc.file) {
+        <li><a [href]="links.doc(doc.file)" target="_blank" rel="noopener noreferrer">{{ doc.label }}</a></li>
+      }
+      <li><a [href]="links.repository" target="_blank" rel="noopener noreferrer">Source code on GitHub</a></li>
+    </ul>
+  </section>
+
+  <footer class="cta">
+    <a routerLink="/chat" class="button">Try the chat</a>
+    <a routerLink="/contact">Get in touch</a>
+  </footer>
+</article>

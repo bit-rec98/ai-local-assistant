@@ -222,3 +222,47 @@ button.link {
     }
   }
 }
+
+/* Content pages (About, Contact). */
+.page {
+  max-width: 760px;
+  margin: 2rem auto 3rem;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  line-height: 1.55;
+
+  h1 {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+  }
+  h2 {
+    font-size: 1.3rem;
+    margin-bottom: 0.7rem;
+  }
+  h3 {
+    font-size: 1.05rem;
+  }
+  section > p + * {
+    margin-top: 0.8rem;
+  }
+  .lead {
+    font-size: 1.1rem;
+    color: #444;
+  }
+
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem;
+  }
+  .button {
+    padding: 0.55rem 1.1rem;
+    border-radius: 6px;
+    background: #1a73e8;
+    color: #fff;
+    text-decoration: none;
+  }
+}

@@ -2,19 +2,19 @@ import { RouteModel } from "./route.model";
 
 export const routes: RouteModel[] = [
   {
-    name: 'home',
+    name: 'Home',
     path: ''
   },
   {
-    name: 'about',
+    name: 'About',
     path: '/about'
   },
   {
-    name: 'contact',
+    name: 'Contact',
     path: '/contact'
   },
   {
-    name: 'chat',
+    name: 'Chat',
     path: '/chat'
   }
 ]

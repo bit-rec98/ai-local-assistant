@@ -18,7 +18,7 @@ src/app/
 │   ├── chat/                  Chat UI, history sidebar, Markdown rendering
 │   ├── login/ register/       Email + Google sign-in, account creation
 │   ├── reset-password/        New password after the reset email
-│   └── home/ about/ contact/  Static pages
+│   └── home/ about/ contact/  Static pages; their links live in core/site-links.ts
 └── layout/components/         Header (navigation, account) and footer
 ```
 
@@ -33,6 +33,8 @@ Every page is lazy-loaded, so the chat code is only downloaded when the user ope
 | `/login` | Signed out | Email + password, "Continue with Google", "Forgot password?" |
 | `/register` | Signed out | Account creation with password confirmation (min. 8 characters) |
 | `/reset-password` | Via email link | Choose a new password |
+| `/about` | Public | What the project does, how it is built, links to these docs |
+| `/contact` | Public | Contact links and where to report bugs |
 
 ## Chat and streaming
 
