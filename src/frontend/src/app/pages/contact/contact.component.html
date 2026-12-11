@@ -1,1 +1,25 @@
-<p>contact works!</p>
+<article class="page">
+  <header>
+    <h1>Contact</h1>
+    <p class="lead">Questions about the project, or about working together? You can reach me here.</p>
+  </header>
+
+  <ul class="contacts">
+    @for (contact of contacts; track contact.label) {
+      <li>
+        <a [href]="contact.url" target="_blank" rel="noopener noreferrer">
+          <strong>{{ contact.label }}</strong>
+          <span>{{ contact.description }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+
+  <section>
+    <h2>Found a bug?</h2>
+    <p>
+      Please <a [href]="links.issues" target="_blank" rel="noopener noreferrer">open an issue on GitHub</a> with what
+      you did and what happened. Don't include passwords or personal data: issues are public.
+    </p>
+  </section>
+</article>

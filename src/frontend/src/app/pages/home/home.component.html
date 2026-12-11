@@ -1,6 +1,7 @@
 <section class="home">
   <h1>AI Assistant</h1>
   <p>A simple chat assistant powered by large language models.</p>
+  <p class="more"><a routerLink="/about">How it's built →</a></p>
   @if (auth.user()) {
     <a routerLink="/chat">Continue chatting →</a>
   } @else {
