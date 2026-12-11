@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, OnDestroy, ViewChild, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnDestroy, ViewChild, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -11,11 +11,11 @@ import { ChatHistoryService } from '../../core/services/history/chat-history.ser
 const CONVERSATION_PARAM = 'c';
 
 @Component({
-  selector: 'app-chat',
-  standalone: true,
-  imports: [FormsModule, MarkdownPipe, ChatSidebarComponent],
-  templateUrl: './chat.component.html',
-  styleUrl: './chat.component.scss',
+    selector: 'app-chat',
+    imports: [FormsModule, MarkdownPipe, ChatSidebarComponent],
+    templateUrl: './chat.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
+    styleUrl: './chat.component.scss'
 })
 export class ChatComponent implements OnDestroy {
   @ViewChild('scroller') private scroller?: ElementRef<HTMLElement>;

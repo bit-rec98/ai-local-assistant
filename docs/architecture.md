@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart LR
-    U[User's browser<br/>Angular 18 SPA<br/>Netlify] -- "POST /api/chat<br/>Bearer token" --> A[Express 5 API<br/>TypeScript<br/>Render]
+    U[User's browser<br/>Angular 22 SPA<br/>Netlify] -- "POST /api/chat<br/>Bearer token" --> A[Express 5 API<br/>TypeScript<br/>Render]
     A -- "SSE stream" --> U
     U -- "sign-up / sign-in<br/>(supabase-js)" --> S[(Supabase<br/>Auth + Postgres)]
     A -- "verify JWT (JWKS)<br/>consume_chat_quota()" --> S
@@ -71,7 +71,7 @@ falls back to the next configured model. See [Backend → LLM provider layer](ba
 │   │   ├── supabase/migrations/  SQL: quota table and function; chat history tables and RLS
 │   │   ├── supabase/tests/       Database tests: RLS, grants and limits on a throwaway Postgres
 │   │   └── test/                 node:test suites (API, auth, quotas, CORS, fallback)
-│   └── frontend/                 Angular 18 app
+│   └── frontend/                 Angular 22 app
 │       ├── src/app/
 │       │   ├── core/services/    AuthService + guards, ChatService (streaming client), ChatHistoryService
 │       │   ├── pages/            home, chat, login, register, reset-password, about, contact
@@ -86,12 +86,12 @@ falls back to the next configured model. See [Backend → LLM provider layer](ba
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | Angular 18 (standalone components, signals, new control flow), TypeScript, SCSS |
+| Frontend | Angular 22 (standalone components, signals, built-in control flow), TypeScript, SCSS |
 | Auth (client) | `@supabase/supabase-js` |
 | Backend | Node.js ≥ 22.18, Express 5, TypeScript (strict), `jose`, `cors`, `express-rate-limit` |
 | Data | Supabase Postgres (quota table and PL/pgSQL function) |
 | LLM | Google Gemini via its OpenAI-compatible endpoint; Groq as an alternative |
-| Tests | `node:test` (backend), Jasmine + Karma (frontend) |
+| Tests | `node:test` (backend), Vitest with jsdom (frontend) |
 | Hosting | Render (API), Netlify or Vercel (frontend), Supabase (auth + DB) |
 
 See the [decision log](decisions.md) for why each of these was chosen.
