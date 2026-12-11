@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SITE_LINKS } from '../../core/site-links';
 
@@ -6,6 +6,7 @@ import { SITE_LINKS } from '../../core/site-links';
     selector: 'app-about',
     imports: [RouterLink],
     templateUrl: './about.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './about.component.scss'
 })
 export class AboutComponent {

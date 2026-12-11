@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth/auth.service';
@@ -8,6 +8,7 @@ export const MIN_PASSWORD_LENGTH = 8;
 @Component({
     selector: 'app-register',
     imports: [FormsModule, RouterLink],
+    changeDetection: ChangeDetectionStrategy.Eager,
     templateUrl: './register.component.html'
 })
 export class RegisterComponent {

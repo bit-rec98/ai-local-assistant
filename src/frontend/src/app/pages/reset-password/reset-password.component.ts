@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth/auth.service';
@@ -8,6 +8,7 @@ import { MIN_PASSWORD_LENGTH } from '../register/register.component';
 @Component({
     selector: 'app-reset-password',
     imports: [FormsModule, RouterLink],
+    changeDetection: ChangeDetectionStrategy.Eager,
     templateUrl: './reset-password.component.html'
 })
 export class ResetPasswordComponent {

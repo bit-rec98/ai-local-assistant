@@ -8,6 +8,7 @@ import {
   output,
   signal,
   viewChild,
+  ChangeDetectionStrategy
 } from '@angular/core';
 import {
   MAX_CUSTOM_TITLE_LENGTH,
@@ -77,6 +78,7 @@ export interface RenameRequest {
       </ul>
     </nav>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: `
     .sidebar {
       display: flex;
